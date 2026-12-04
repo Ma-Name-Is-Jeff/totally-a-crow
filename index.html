@@ -986,6 +986,7 @@ THE SOFTWARE.</pre>
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 // ---------------------------------------------------------------- helpers
 const $ = id => document.getElementById(id);
@@ -2666,14 +2667,15 @@ const raccoons = [];
 function makeRaccoon(hx, hz, opts = {}) {
   const g = new THREE.Group(); scene.add(g);
   { const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.scale.set(0.6, 1, 0.85); sh.position.y = 0.04; g.add(sh); }
+  const codedG = new THREE.Group(); g.add(codedG);
   const RBALL = (r) => new THREE.SphereGeometry(r, 12, 9);
   const FUR = 0x8f8c8a, FUR2 = 0x7a7674, DARK = 0x2b2725, LIGHT = 0xefe9df, PI = Math.PI;
   const body = [[RBALL(0.5, 1), FUR, [0, 0.62, 0], [0, 0, 0], [0.84, 0.76, 1.12]], [RBALL(0.36, 1), LIGHT, [0, 0.46, -0.12], [0, 0, 0], [0.8, 0.62, 1]],
     [RBALL(0.3, 1), FUR2, [0, 0.9, 0.08], [0, 0, 0], [0.9, 0.45, 1.3]], [RBALL(0.34, 1), FUR, [0, 0.64, 0.42], [0, 0, 0], [1, 0.9, 0.9]]];
   for (const [x, y, z, rx, rz] of [[0, 1.02, -0.3, -0.9, 0], [0.1, 1.0, -0.22, -0.9, -0.4], [-0.1, 1.0, -0.22, -0.9, 0.4], [0.36, 0.62, 0.35, 0, -1.9], [-0.36, 0.62, 0.35, 0, 1.9], [0.38, 0.55, -0.15, 0.2, -1.8], [-0.38, 0.55, -0.15, 0.2, 1.8]])
     body.push([G.cone(0.1, 0.26, 4), FUR2, [x, y, z], [rx, 0, rz]]);                         // fluffy fur tufts
-  g.add(new THREE.Mesh(propGeo(body), propMat));
-  const head = new THREE.Group(); head.position.set(0, 0.9, -0.66); head.scale.setScalar(1.15); g.add(head);
+  codedG.add(new THREE.Mesh(propGeo(body), propMat));
+  const head = new THREE.Group(); head.position.set(0, 0.9, -0.66); head.scale.setScalar(1.15); codedG.add(head);
   const H = [[RBALL(0.34, 1), FUR, [0, 0, 0], [0, 0, 0], [1.18, 0.95, 1]],
     [RBALL(0.2, 1), DARK, [0, 0.04, -0.16], [0, 0, 0], [1.6, 0.5, 0.6]],                      // bandit mask
     [RBALL(0.09, 1), DARK, [0.14, 0.0, -0.25], [0, 0, 0], [1, 1.1, 0.5]], [RBALL(0.09, 1), DARK, [-0.14, 0.0, -0.25], [0, 0, 0], [1, 1.1, 0.5]],
@@ -2686,20 +2688,82 @@ function makeRaccoon(hx, hz, opts = {}) {
     H.push([G.cone(0.13, 0.24, 4), LIGHT, [0.2 * s, 0.3, 0.04], [0, 0, -0.25 * s]], [G.cone(0.1, 0.2, 4), DARK, [0.2 * s, 0.3, 0.0], [0, 0, -0.25 * s]]); // ears w/ light rim
   }
   head.add(new THREE.Mesh(propGeo(H), propMat));
-  const tail = new THREE.Group(); tail.position.set(0, 0.7, 0.62); g.add(tail);
+  const tail = new THREE.Group(); tail.position.set(0, 0.7, 0.62);
   const T = [];
   for (let i = 0; i < 7; i++) T.push([G.cyl(0.17 - i * 0.008, 0.18 - i * 0.008, 0.17, 8), i % 2 ? DARK : FUR, [0, 0.06 + i * 0.11, 0.1 + i * 0.12], [0.82 - i * 0.07, 0, 0]]);
   T.push([G.cone(0.12, 0.2, 8), DARK, [0, 0.86, 0.94], [0.4, 0, 0]]);
-  tail.add(new THREE.Mesh(propGeo(T), propMat));
+  tail.add(new THREE.Mesh(propGeo(T), propMat)); codedG.add(tail);
   const legGeo = propGeo([[G.box(0.12, 0.38, 0.13), 0x4a4442, [0, 0, 0]], [G.box(0.15, 0.07, 0.19), 0x2b2725, [0, -0.17, -0.03]]]);
   const legs = [];
-  for (const [lx, lz] of [[-0.25, -0.35], [0.25, -0.35], [-0.25, 0.35], [0.25, 0.35]]) { const l = new THREE.Mesh(legGeo, propMat); l.position.set(lx, 0.19, lz); g.add(l); legs.push(l); }
+  for (const [lx, lz] of [[-0.25, -0.35], [0.25, -0.35], [-0.25, 0.35], [0.25, 0.35]]) { const l = new THREE.Mesh(legGeo, propMat); l.position.set(lx, 0.19, lz); codedG.add(l); legs.push(l); }
   const fries = box(0.35, 0.12, 0.12, M(0xffc93c, { accent: true, emissive: 0x6b4a00 }), 0, -0.12, -0.55, head); fries.visible = false;
   g.position.set(hx, 0, hz); g.scale.setScalar(1.05);
-  const r = { g, head, tail, legs, fries, home: { x: hx, z: hz }, state: 'rummage', t: rand(12, 22), target: null, hitCd: 0, phase: rand(0, 6) };
+  const r = { g, head, tail, legs, fries, codedG, home: { x: hx, z: hz }, state: 'rummage', t: rand(12, 22), target: null, hitCd: 0, hitT: 0, phase: rand(0, 6), glb: false, mixer: null, acts: {}, cur: '', act: null, root: null };
   raccoons.push(r); if (!opts.noPile) snackPile(hx, hz, 4); return r;
 }
 for (const [x, z] of RAC_SPOTS) makeRaccoon(x, z);
+// v7x: Blender raccoon GLB. Same pattern as Kro's raven: Draco (then plain) load, coded fallback if it fails,
+// holder turned by PI (GLB faces +Z, the game faces -Z). Gameplay hitbox and AI stay on r.g.
+const RAC = { loaded: false, failed: false, want: (() => { try { return new URLSearchParams(location.search).get('raccoon') !== 'coded'; } catch (_) { return true; } })(), S: 3.05, y: -0.04, hi: null, low: null, lowApplied: null, clips: null };
+function racClone(src) {
+  const clone = src.clone(true), srcB = [], clB = [];
+  src.traverse(o => { if (o.isBone) srcB.push(o); }); clone.traverse(o => { if (o.isBone) clB.push(o); });
+  const map = new Map(); for (let i = 0; i < srcB.length; i++) map.set(srcB[i], clB[i]);
+  clone.traverse(o => { if (o.isSkinnedMesh) { const bones = o.skeleton.bones.map(b => map.get(b) || b); o.bind(new THREE.Skeleton(bones, o.skeleton.boneInverses.map(m => m.clone())), o.bindMatrix.clone()); } });
+  return clone;
+}
+function racPlay(r, name, ts, fade) {
+  const a = r.acts[name]; if (!a) return; if (r.cur === name) { a.setEffectiveTimeScale(ts); return; }
+  a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(fade).play(); if (r.act) r.act.fadeOut(fade); r.act = a; r.cur = name;
+}
+function racApplyLow() {
+  if (!RAC.loaded || RAC.lowApplied === KRO_LOWMAT) return; RAC.lowApplied = KRO_LOWMAT;
+  const mat = KRO_LOWMAT ? RAC.low : RAC.hi;
+  for (const r of raccoons) if (r.root) r.root.traverse(o => { if (o.isMesh) o.material = mat; });
+}
+function racAttach(r) {
+  if (!RAC.loaded || r.glb) return;
+  const root = racClone(RAC.tmpl), holder = new THREE.Group();
+  holder.rotation.y = Math.PI; holder.scale.setScalar(RAC.S); holder.position.y = RAC.y; holder.add(root); r.g.add(holder);
+  r.root = root; r.holder = holder; r.mixer = new THREE.AnimationMixer(root); r.acts = {};
+  for (const c of RAC.clips) { const a = r.mixer.clipAction(c); r.acts[c.name] = a; if (c.name === 'hit') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+  r.codedG.visible = false; r.glb = true;
+  if (r.fries.parent !== r.g) r.g.add(r.fries);
+  r.fries.position.set(0, 0.52, -1.42); r.fries.rotation.set(0, 0, 0);
+  if (KRO_LOWMAT && RAC.low) root.traverse(o => { if (o.isMesh) o.material = RAC.low; });
+}
+function racAnimate(r, dt, walking, fast, stirring) {
+  if (r.hitT > 0) r.hitT -= dt;
+  if (r.glb) {
+    racApplyLow();
+    let want = 'rummage', ts = 1, fade = 0.18;
+    if (r.hitT > 0) { want = 'hit'; fade = 0.08; }
+    else if (walking && fast) { want = 'run'; ts = 1.15; }
+    else if (walking) { want = 'walk'; }
+    else if (stirring) { want = 'idle'; }
+    racPlay(r, want, ts, fade); r.mixer.update(dt);
+    r.g.position.y = hillAt(r.g.position.x, r.g.position.z); return;
+  }
+  const sp = fast ? 22 : 12;
+  if (walking) { const sw = Math.sin(r.phase * sp) * 0.5; r.legs[0].rotation.x = sw; r.legs[3].rotation.x = sw; r.legs[1].rotation.x = -sw; r.legs[2].rotation.x = -sw; r.head.rotation.x = 0; r.g.position.y = hillAt(r.g.position.x, r.g.position.z) + Math.abs(Math.sin(r.phase * sp)) * 0.06; }
+  else { r.head.rotation.x = (stirring ? 0.5 : 0.35) + Math.sin(r.phase * (stirring ? 14 : 5)) * (stirring ? 0.3 : 0.25); if (!stirring) r.head.rotation.y = Math.sin(r.phase * 1.3) * 0.4; for (const l of r.legs) l.rotation.x = 0; r.g.position.y = hillAt(r.g.position.x, r.g.position.z); }
+  r.tail.rotation.y = Math.sin(r.phase * (stirring ? 4 : 3.2)) * (stirring ? 0.5 : 0.45);
+}
+async function racLoad() {
+  if (RAC.loaded || RAC.failed || !RAC.want) return RAC.loaded;
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const L = new GLTFLoader(), dr = new DRACOLoader(); dr.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/'); L.setDRACOLoader(dr);
+    let gltf; try { gltf = await L.loadAsync('./models/kro-raccoon-draco.glb'); } catch (e) { console.warn('Kro raccoon: Draco GLB failed, trying plain GLB', e && e.message); gltf = await L.loadAsync('./models/kro-raccoon.glb'); }
+    dr.dispose(); const root = gltf.scene;
+    root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; if (!RAC.hi && o.material) { RAC.hi = o.material; RAC.low = kgLowMat(o.material); } } });
+    RAC.tmpl = root; RAC.clips = gltf.animations; RAC.loaded = true;
+    for (const r of raccoons) racAttach(r);
+    return true;
+  } catch (e) { console.warn('Kro raccoon GLB unavailable, using the coded raccoon', e && e.message); RAC.failed = true; return false; }
+}
+racLoad();
+window.__rac = RAC;
 function racMove(r, tx, tz, sp, dt) {
   const dx = tx - r.g.position.x, dz = tz - r.g.position.z, L = Math.hypot(dx, dz);
   if (L < 0.4) return true;
@@ -2738,17 +2802,13 @@ function updateRaccoons(dt, time) {
       if (racMove(r, r.home.x, r.home.z, r.state === 'flee' ? 7 : 2.8, dt)) { r.state = 'rummage'; r.t = rand(18, 32) * lvlRacK(); r.fries.visible = false; r.g.rotation.y = angLerp(r.g.rotation.y, 0, 0.5); }
     }
     if (far) continue;
-    // little animations: head rummage bob, tail sway, trotting legs
-    const sp = r.state === 'flee' ? 22 : 12;
-    if (walking) { const sw = Math.sin(r.phase * sp) * 0.5; r.legs[0].rotation.x = sw; r.legs[3].rotation.x = sw; r.legs[1].rotation.x = -sw; r.legs[2].rotation.x = -sw; r.head.rotation.x = 0; r.g.position.y = hillAt(r.g.position.x, r.g.position.z) + Math.abs(Math.sin(r.phase * sp)) * 0.06; }
-    else { r.head.rotation.x = 0.35 + Math.sin(r.phase * 5) * 0.25; r.head.rotation.y = Math.sin(r.phase * 1.3) * 0.4; for (const l of r.legs) l.rotation.x = 0; r.g.position.y = hillAt(r.g.position.x, r.g.position.z); }
-    r.tail.rotation.y = Math.sin(r.phase * 3.2) * 0.45;
+    racAnimate(r, dt, walking, r.state === 'flee', false);
   }
 }
 function hitRaccoon(r) {
   if (r.heist) { heistSave('drop'); return; }
   r.hitCd = 0.8; const rpt = clsPts(150, 'pest'); addScore(rpt); popup('🦝 +' + rpt, r.g.position.clone().add(new THREE.Vector3(0, 2, 0)), 'gold');
-  sfx.splat(); sfx.chitter(); r.fries.visible = false; r.state = 'flee';
+  sfx.splat(); sfx.chitter(); r.fries.visible = false; r.state = 'flee'; r.hitT = 0.55;
   addDecal(r.g.position.x, 0, r.g.position.z, 0.6);
 }
 // ================================================================ end raccoons
@@ -4250,6 +4310,7 @@ function sqCamClear(cp) { // march from Kro's head back to the wanted camera spo
   if (hit < 0) return; const k = Math.max(0.28, hit - 0.08); _sqA.set(hx + (cp.x - hx) * k, hy + (cp.y - hy) * k + 1.5 * (1 - k), hz + (cp.z - hz) * k); cp.copy(_sqA);
 }
 function updateCamera(rdt) {
+  if (window.__camHold) { camera.position.copy(window.__camHold.p); camera.lookAt(window.__camHold.l); return; }
   if (sqr.on) { // v7l: low chase cam for the squirrel run
     forward(crow.yaw, _f); const cx = crow.pos.x - _f.x * 9, cz = crow.pos.z - _f.z * 9;
     _cp.set(cx, Math.max(crow.pos.y + 6, groundAt(cx, cz) + 3), cz); _cl.set(crow.pos.x + _f.x * 2.5, crow.pos.y + 0.6, crow.pos.z + _f.z * 2.5);
@@ -4710,6 +4771,61 @@ const hawk = (() => {
   const cs = Math.max(b1.max.x - b1.min.x, 1), hs = Math.max(b2.max.x - b2.min.x, 1);
   hawk.g.scale.setScalar(clamp(cs * 1.25 / hs, 0.4, 3));
 }
+hawk.codedG = hawk.body; hawk.glb = false; hawk.screechT = 0; hawk.mixer = null; hawk.acts = {}; hawk.cur = ''; hawk.act = null; hawk.root = null; hawk.holder = null;
+// v7x: Blender hawk GLB. Same pattern as the raven/raccoon: Draco (then plain) load, coded fallback if it fails
+// or via ?hawk=coded. Holder turned by PI (GLB faces +Z, the game faces -Z). Scale matches the coded hawk's
+// wingspan so the existing 1.25×-Kro sizing on hawk.g still applies. Gameplay and hitbox stay on hawk.g / hawk.pos.
+const HAWK = { loaded: false, failed: false, want: (() => { try { return new URLSearchParams(location.search).get('hawk') !== 'coded'; } catch (_) { return true; } })(), hi: null, low: null, lowApplied: null };
+function hawkPlay(name, ts, fade) {
+  const a = hawk.acts[name]; if (!a) return; if (hawk.cur === name) { a.setEffectiveTimeScale(ts); return; }
+  a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(fade).play(); if (hawk.act) hawk.act.fadeOut(fade); hawk.act = a; hawk.cur = name;
+}
+function hawkApplyLow() {
+  if (!HAWK.loaded || HAWK.lowApplied === KRO_LOWMAT) return; HAWK.lowApplied = KRO_LOWMAT;
+  const mat = KRO_LOWMAT ? HAWK.low : HAWK.hi;
+  if (hawk.root) hawk.root.traverse(o => { if (o.isMesh) o.material = mat; });
+}
+function hawkAttach() {
+  if (!HAWK.loaded || hawk.glb || !HAWK.tmpl) return;
+  const root = HAWK.tmpl, holder = new THREE.Group();
+  holder.rotation.y = Math.PI; holder.add(root); hawk.g.add(holder);
+  hawk.codedG.visible = true; hawk.g.updateMatrixWorld(true);
+  const sx = hawk.g.scale.x || 1, codedSpan = new THREE.Box3().setFromObject(hawk.codedG).getSize(_hs).x / sx;
+  holder.updateMatrixWorld(true);
+  const glbSpan = new THREE.Box3().setFromObject(root).getSize(_hs).x / sx;
+  holder.scale.setScalar(codedSpan / Math.max(glbSpan, 0.01));
+  hawk.root = root; hawk.holder = holder; hawk.mixer = new THREE.AnimationMixer(root); hawk.acts = {};
+  for (const c of HAWK.clips) { const a = hawk.mixer.clipAction(c); hawk.acts[c.name] = a; if (c.name === 'strike' || c.name === 'recover' || c.name === 'screech') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+  hawk.codedG.visible = false; hawk.glb = true;
+  if (KRO_LOWMAT && HAWK.low) root.traverse(o => { if (o.isMesh) o.material = HAWK.low; });
+}
+function hawkAnimate(dt) {
+  if (hawk.screechT > 0) hawk.screechT -= dt;
+  if (!hawk.glb) return;
+  hawkApplyLow();
+  const ph = dogfight.on ? dogfight.phase : '';
+  let want = 'glide', ts = 1, fade = 0.2;
+  if (hawk.state === 'crash') { want = 'recover'; fade = 0.12; }
+  else if (ph === 'lunge') { want = 'dive'; ts = 1.15; fade = 0.1; }
+  else if (ph === 'tell') { want = 'strike'; fade = 0.1; }
+  else if (ph === 'recover') { want = 'recover'; fade = 0.16; }
+  else if (hawk.state === 'stalk' || hawk.state === 'retreat' || ph === 'follow' || ph === 'lock') { want = 'flap'; ts = hawk.state === 'retreat' ? 1.2 : 1.1; fade = 0.18; }
+  else if (hawk.screechT > 0) { want = 'screech'; fade = 0.08; }
+  hawkPlay(want, ts, fade); hawk.mixer.update(dt);
+}
+async function hawkLoad() {
+  if (HAWK.loaded || HAWK.failed || !HAWK.want) return HAWK.loaded;
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const L = new GLTFLoader(), dr = new DRACOLoader(); dr.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/'); L.setDRACOLoader(dr);
+    let gltf; try { gltf = await L.loadAsync('./models/kro-hawk-draco.glb'); } catch (e) { console.warn('Kro hawk: Draco GLB failed, trying plain GLB', e && e.message); gltf = await L.loadAsync('./models/kro-hawk.glb'); }
+    dr.dispose(); const root = gltf.scene;
+    root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; if (!HAWK.hi && o.material) { HAWK.hi = o.material; HAWK.low = kgLowMat(o.material); } } });
+    HAWK.tmpl = root; HAWK.clips = gltf.animations; HAWK.loaded = true; hawkAttach(); return true;
+  } catch (e) { console.warn('Kro hawk GLB unavailable, using the coded hawk', e && e.message); HAWK.failed = true; return false; }
+}
+hawkLoad();
+window.__hawk = HAWK;
 const _hs = new THREE.Vector3(), _hv = new THREE.Vector3(), _hd = new THREE.Vector3(), _hc = new THREE.Vector3();
 // v7e: hawk home territory (west end of the neighborhood + the park's south-east corner, across the highway). He circles
 // there, only stalks when Kro is inside (+25 m), a pre-lock stalk gives up ~40 m / 4 s past the border (a locked-on chase follows anywhere), and any escape buys 180 s of peace.
@@ -4742,7 +4858,7 @@ const elDfBanner = $('dfBanner'), elDfMeter = $('dfMeter'), elDfFill = $('dfFill
 let screamCd = 0;
 function hawkScream(force) { // throttled: only near (≤35 m) or on lock/attack
   if (!force && screamCd > 0) return; if (screamCd > 0 && force && screamCd > 1.2) return;
-  screamCd = 3.5; sfx.screech(); ens.screeches++; dogfight.stats.screams++;
+  screamCd = 3.5; hawk.screechT = 0.7; sfx.screech(); ens.screeches++; dogfight.stats.screams++;
 }
 function dfBanner(big, small, cls) { elDfBanner.className = cls || ''; elDfBanner.firstElementChild.textContent = big; elDfBanner.lastElementChild.textContent = small || ''; restartAnim(elDfBanner, 'go'); }
 function startDogfight() {
@@ -4950,11 +5066,14 @@ function updateHawk(dt, time) {
   }
   H.g.position.copy(H.pos);
   const ph = dogfight.on ? dogfight.phase : '', diving = ph === 'lunge';
-  H.flap += dt * (H.state === 'stalk' || ph === 'follow' || ph === 'recover' ? 10 : 4.5);
-  for (const w of H.wings) {
-    const a = diving ? -0.5 : ph === 'tell' ? 0.55 + Math.sin(H.flap * 2) * 0.1 : Math.sin(H.flap) * (H.state === 'stalk' || dogfight.on ? 0.6 : 0.18);
-    w.pivot.rotation.z = lerp(w.pivot.rotation.z, a * w.s, 0.4); w.pivot.rotation.y = lerp(w.pivot.rotation.y, diving ? -0.7 * w.s : 0, 0.3);
-    w.tipPivot.rotation.z = lerp(w.tipPivot.rotation.z, (diving ? -0.6 : Math.sin(H.flap - 0.8) * 0.3) * w.s, 0.4);
+  if (H.glb) hawkAnimate(dt);
+  else {
+    H.flap += dt * (H.state === 'stalk' || ph === 'follow' || ph === 'recover' ? 10 : 4.5);
+    for (const w of H.wings) {
+      const a = diving ? -0.5 : ph === 'tell' ? 0.55 + Math.sin(H.flap * 2) * 0.1 : Math.sin(H.flap) * (H.state === 'stalk' || dogfight.on ? 0.6 : 0.18);
+      w.pivot.rotation.z = lerp(w.pivot.rotation.z, a * w.s, 0.4); w.pivot.rotation.y = lerp(w.pivot.rotation.y, diving ? -0.7 * w.s : 0, 0.3);
+      w.tipPivot.rotation.z = lerp(w.tipPivot.rotation.z, (diving ? -0.6 : Math.sin(H.flap - 0.8) * 0.3) * w.s, 0.4);
+    }
   }
   const gh = groundAt(H.pos.x, H.pos.z), above = H.pos.y - gh, tell = H.state === 'stalk' || dogfight.on;
   H.shadow.position.set(H.pos.x, gh + 0.06, H.pos.z);
@@ -5768,7 +5887,7 @@ function heistSave(how) {
   popup((how === 'gust' ? '🌪' : '🍟') + ' FRIES SAVED! +' + pts, r.g.position.clone().add(new THREE.Vector3(0, 2.6, 0)), 'big');
   bigBanner('FRIES SAVED!', `+${pts} · +15 🪙 · +3 🍟 · ${ach.saved} saved`, '#ffc93c', 'saved');
   if (how !== 'gust') addDecal(r.g.position.x, 0, r.g.position.z, 0.6);
-  sfx.chitter(); heist.cd = rand(90, 150); achAdvance('fries');
+  sfx.chitter(); r.hitT = 0.55; heist.cd = rand(90, 150); achAdvance('fries');
   return true;
 }
 function heistEscape() {
@@ -5790,9 +5909,7 @@ function updateHeist(dt) {
       if (H.t > 1.1) { H.state = 'run'; H.t = 0; s.prop.visible = false; r.fries.visible = true; sfx.chitter(); popup('🦝 grabbed the fries!', r.g.position.clone().add(new THREE.Vector3(0, 2.4, 0))); } }
     else if (H.state === 'run') { sp = 20; if (racMove(r, s.home[0], s.home[1], H.plan ? H.plan.runSp : (HEIST_RUN[gameSet.diff] || 3.2), dt)) { H.lastWindow = +(gameTime - H.alertAt).toFixed(1); heistEscape(); } }
     else if (H.state === 'flee') { sp = 24; if (racMove(r, s.home[0], s.home[1], 8, dt)) { H.state = 'idle'; r.g.visible = false; } }
-    if (walking) { const sw = Math.sin(r.phase * sp) * 0.5; r.legs[0].rotation.x = sw; r.legs[3].rotation.x = sw; r.legs[1].rotation.x = -sw; r.legs[2].rotation.x = -sw; r.head.rotation.x = 0; r.g.position.y = hillAt(r.g.position.x, r.g.position.z) + Math.abs(Math.sin(r.phase * sp)) * 0.07; }
-    else { r.head.rotation.x = 0.5 + Math.sin(r.phase * 14) * 0.3; for (const l of r.legs) l.rotation.x = 0; r.g.position.y = hillAt(r.g.position.x, r.g.position.z); }
-    r.tail.rotation.y = Math.sin(r.phase * 4) * 0.5;
+    racAnimate(r, dt, walking, sp >= 20, H.state === 'stir');
   }
   // alert marker: bobbing badge over the bandit when on screen, edge arrow when off screen (muted in a chase)
   if (!heistActive() || dfActive || !started) { elHeistInd.style.display = 'none'; return; }
@@ -5894,7 +6011,7 @@ function gustRaccoon(r) {
   if (r.heist) { if (heistSave('gust')) return; return; }
   if (r.fries.visible) { r.fries.visible = false; spawnDrop('snack', r.g.position.x, 0.6, r.g.position.z); popup('🦝 dropped the fries!', r.g.position.clone().add(new THREE.Vector3(0, 2, 0)), 'gold'); }
   else popup('🦝 scram!', r.g.position.clone().add(new THREE.Vector3(0, 2, 0)));
-  r.state = 'flee'; sfx.chitter();
+  r.state = 'flee'; r.hitT = 0.55; sfx.chitter();
 }
 const shaking = [];
 function shakeTree(t, d) {
@@ -6479,8 +6596,52 @@ const taggerG = (() => {
     A.add(new THREE.Mesh(propGeo(parts), propMat)); return A; });
   const nozzle = new THREE.Object3D(); nozzle.position.set(0, -0.66, -0.27); arms[1].add(nozzle);
   const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.scale.setScalar(0.9); sh.position.y = 0.04; g.add(sh);
-  g.scale.setScalar(1.12); g.position.set(TAG.x, 0, (TAG.z0 + TAG.z1) / 2); scene.add(g); return { g, body, legs, arms, nozzle, sh };
+  g.scale.setScalar(1.12); g.position.set(TAG.x, 0, (TAG.z0 + TAG.z1) / 2); scene.add(g); return { g, body, legs, arms, nozzle, sh, codedG: body, glb: false, mixer: null, acts: {}, cur: '', act: null, root: null, holder: null };
 })();
+// v7x: Blender Rattlecan Rudy GLB. Draco then plain, coded fallback via ?rudy=coded.
+// Holder turned by PI (GLB faces +Z). World scale ~1.15 (holder compensates for g.scale 1.12).
+// 'nozzle' bone drives spray FX in place of the coded taggerG.nozzle. Hitbox/AI unchanged.
+const RUDY = { loaded: false, failed: false, want: (() => { try { return new URLSearchParams(location.search).get('rudy') !== 'coded'; } catch (_) { return true; } })(), S: 1.15, lowApplied: null };
+function rudyPlay(name, ts, fade) {
+  const a = taggerG.acts[name]; if (!a) return; if (taggerG.cur === name) { a.setEffectiveTimeScale(ts); return; }
+  a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(fade).play(); if (taggerG.act) taggerG.act.fadeOut(fade); taggerG.act = a; taggerG.cur = name;
+}
+function rudyApplyLow() {
+  if (!RUDY.loaded || RUDY.lowApplied === KRO_LOWMAT) return; RUDY.lowApplied = KRO_LOWMAT;
+  const mat = KRO_LOWMAT ? RUDY.low : RUDY.hi;
+  if (taggerG.root) taggerG.root.traverse(o => { if (o.isMesh) o.material = mat; });
+}
+function rudyAttach() {
+  if (!RUDY.loaded || taggerG.glb || !RUDY.tmpl) return;
+  const root = RUDY.tmpl, holder = new THREE.Group();
+  holder.rotation.y = Math.PI; holder.scale.setScalar(RUDY.S / (taggerG.g.scale.x || 1.12)); holder.add(root); taggerG.g.add(holder);
+  taggerG.root = root; taggerG.holder = holder; taggerG.mixer = new THREE.AnimationMixer(root); taggerG.acts = {};
+  for (const clip of RUDY.clips) taggerG.acts[clip.name] = taggerG.mixer.clipAction(clip);
+  let nozzle = null;
+  root.traverse(o => {
+    if (o.isBone && o.name === 'nozzle') nozzle = o;
+    if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; if (KRO_LOWMAT && RUDY.low) o.material = RUDY.low; }
+  });
+  if (nozzle) taggerG.nozzle = nozzle;
+  taggerG.codedG.visible = false; taggerG.glb = true;
+}
+function rudyAnimate(dt, want) {
+  if (!taggerG.glb) return; rudyApplyLow();
+  rudyPlay(want, 1, want === 'stunned' ? 0.08 : 0.18); taggerG.mixer.update(dt);
+}
+async function rudyLoad() {
+  if (RUDY.loaded || RUDY.failed || !RUDY.want) return RUDY.loaded;
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const L = new GLTFLoader(), dr = new DRACOLoader(); dr.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/'); L.setDRACOLoader(dr);
+    let gltf; try { gltf = await L.loadAsync('./models/kro-rudy-draco.glb'); } catch (e) { console.warn('Kro Rudy: Draco GLB failed, trying plain GLB', e && e.message); gltf = await L.loadAsync('./models/kro-rudy.glb'); }
+    dr.dispose(); const root = gltf.scene;
+    root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; if (!RUDY.hi && o.material) { RUDY.hi = o.material; RUDY.low = kgLowMat(o.material); } } });
+    RUDY.tmpl = root; RUDY.clips = gltf.animations; RUDY.loaded = true; rudyAttach(); return true;
+  } catch (e) { console.warn('Kro Rudy GLB unavailable, using the coded tagger', e && e.message); RUDY.failed = true; return false; }
+}
+rudyLoad();
+window.__rudy = RUDY;
 function rudyMuralCue() {
   const T = tagger;
   if (T.muralTold || T.state !== 'paint' || !started || ko.on || dfActive || dialogOpen || tutCalm() || tutCardOpen || (typeof upgOpen !== 'undefined' && upgOpen)) return false;
@@ -6551,12 +6712,13 @@ function updateTagger(dt, time) {
   if (T.state === 'run') { // drops the act and legs it out the back (east), then gone; mural stays half-done until he returns
     T.t += dt; const sp = T.t < 0.4 ? 0 : 8.5; T.x += sp * dt; T.z += Math.sin(T.t * 1.3) * 2 * dt; T.yaw = -Math.PI / 2;
     bossClaim('tagger', false); V.g.position.set(T.x, Math.abs(Math.sin(T.t * 14)) * 0.12, T.z); V.g.rotation.y = T.yaw;
-    for (let i = 0; i < 2; i++) { V.legs[i].rotation.x = Math.sin(T.t * 14 + i * Math.PI) * 0.9; V.arms[i].rotation.x = -Math.sin(T.t * 14 + i * Math.PI) * 0.9 - (T.t < 0.4 ? 2.6 : 0); }
+    if (V.glb) rudyAnimate(dt, T.t < 0.4 ? 'stunned' : 'run');
+    else { for (let i = 0; i < 2; i++) { V.legs[i].rotation.x = Math.sin(T.t * 14 + i * Math.PI) * 0.9; V.arms[i].rotation.x = -Math.sin(T.t * 14 + i * Math.PI) * 0.9 - (T.t < 0.4 ? 2.6 : 0); } }
     if (T.t > 4.5) { T.state = 'gone'; V.g.visible = false; } return;
   }
   T.engaged = started && !ko.on && cd < TAG.engage && crow.pos.y < 40;
   bossClaim('tagger', T.engaged && !dfActive, cd, T.hp, TAG.hpMax);
-  const crowLow = started && !ko.on && crow.pos.y - groundAt(crow.pos.x, crow.pos.z) < 16, alert = !dfActive && !tutCalm() && crowLow && (cd < TAG.alert || (T.alerted && cd < TAG.engage));
+  const crowLow = started && !ko.on && crow.pos.y - groundAt(crow.pos.x, crow.pos.z) < 16, alert = window.__rudyHold ? false : (!dfActive && !tutCalm() && crowLow && (cd < TAG.alert || (T.alerted && cd < TAG.engage)));
   if (!alert && cd > TAG.engage + 10) T.alerted = false;
   let walking = false, painting = false;
   if (T.stun > 0) { /* dazed */ }
@@ -6575,14 +6737,21 @@ function updateTagger(dt, time) {
       if (T.paint >= 1) { T.state = 'run'; T.t = 0; T.noReward = true; T.stats.finished++; T.respawnT = TAG.respawn; if (cd < 120 && !dfActive) showMsg('🎨 Rudy finished his mural and skipped off… he\'ll be back!', 2.4); }
     }
   }
+  if (window.__rudyHold) { const H = window.__rudyHold; T.x = H.x; T.z = H.z; T.yaw = H.yaw; T.stun = 0; T.alerted = false; T.aim = 0; walking = false; painting = true; }
   if (far) { V.g.visible = false; return; } V.g.visible = true;
   // pose
-  V.g.position.set(T.x, 0, T.z); V.g.rotation.y = T.yaw; const ph = time * 9;
-  for (let i = 0; i < 2; i++) V.legs[i].rotation.x = walking ? Math.sin(ph + i * Math.PI) * 0.6 : 0;
-  V.arms[0].rotation.x = walking ? -Math.sin(ph) * 0.5 : T.stun > 0 ? -2.8 + Math.sin(time * 12) * 0.3 : -0.15;
-  V.arms[1].rotation.x = T.stun > 0 ? -2.8 + Math.sin(time * 12 + 1) * 0.3 : painting ? -1.45 + Math.sin(time * 5) * 0.25 : T.aim > 0 ? -1.5 * T.aim + Math.sin(time * 30) * 0.08 * (T.sprayCd < 0.5 ? 1 : 0) : walking ? Math.sin(ph) * 0.5 : -0.2;
-  V.arms[1].rotation.z = painting ? Math.sin(time * 3.2) * 0.35 : 0;
-  V.body.rotation.z = T.stun > 0 ? Math.sin(time * 8) * 0.12 : 0; const sq = 1 - 0.2 * T.squash; V.body.scale.set(1 + 0.15 * T.squash, sq, 1);
+  V.g.position.set(T.x, 0, T.z); V.g.rotation.y = T.yaw;
+  if (V.glb) {
+    const want = T.stun > 0 ? 'stunned' : (alert ? 'aim' : (painting ? 'paint' : (walking ? 'walk' : 'idle')));
+    rudyAnimate(dt, want);
+  } else {
+    const ph = time * 9;
+    for (let i = 0; i < 2; i++) V.legs[i].rotation.x = walking ? Math.sin(ph + i * Math.PI) * 0.6 : 0;
+    V.arms[0].rotation.x = walking ? -Math.sin(ph) * 0.5 : T.stun > 0 ? -2.8 + Math.sin(time * 12) * 0.3 : -0.15;
+    V.arms[1].rotation.x = T.stun > 0 ? -2.8 + Math.sin(time * 12 + 1) * 0.3 : painting ? -1.45 + Math.sin(time * 5) * 0.25 : T.aim > 0 ? -1.5 * T.aim + Math.sin(time * 30) * 0.08 * (T.sprayCd < 0.5 ? 1 : 0) : walking ? Math.sin(ph) * 0.5 : -0.2;
+    V.arms[1].rotation.z = painting ? Math.sin(time * 3.2) * 0.35 : 0;
+    V.body.rotation.z = T.stun > 0 ? Math.sin(time * 8) * 0.12 : 0; const sq = 1 - 0.2 * T.squash; V.body.scale.set(1 + 0.15 * T.squash, sq, 1);
+  }
 }
 function drawV6cMap(g, tm, k, W) {
   for (const F of FLOCKS) { const [u, v] = tm(F.x, F.z); if (u < 2 || v < 2 || u > W - 2 || v > W - 2) continue;   // v6e: pigeon flocks on the minimap
@@ -7046,21 +7215,22 @@ function updatePuffs7(dt) {
 // ---- cops on foot (generic, original: navy uniform, peaked cap, dark glasses)
 const copSkin = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
 function makeCopMesh() {
-  const g = new THREE.Group(), skinC = pick(copSkin), navy = 0x22356b, pants = 0x1a2033;
+  const g = new THREE.Group(), codedG = new THREE.Group(); g.add(codedG);
+  const skinC = pick(copSkin), navy = 0x22356b, pants = 0x1a2033;
   const legGeo = propGeo([[G.box(0.27, 0.85, 0.29), pants, [0, -0.42, 0]], [G.box(0.29, 0.14, 0.42), 0x15151a, [0, -0.8, -0.05]]]);
-  const legs = []; for (const s of [-1, 1]) { const lp = new THREE.Group(); lp.position.set(0.17 * s, 0.85, 0); lp.add(new THREE.Mesh(legGeo, propMat)); g.add(lp); legs.push(lp); }
+  const legs = []; for (const s of [-1, 1]) { const lp = new THREE.Group(); lp.position.set(0.17 * s, 0.85, 0); lp.add(new THREE.Mesh(legGeo, propMat)); codedG.add(lp); legs.push(lp); }
   const B = [[G.box(0.76, 0.82, 0.42), navy, [0, 1.26, 0]], [G.box(0.78, 0.1, 0.44), 0x111111, [0, 0.9, 0]], [G.box(0.12, 0.1, 0.05), 0xd9b23a, [0.12, 0.9, -0.23]],
     [G.box(0.12, 0.14, 0.04), 0xd9b23a, [-0.2, 1.45, -0.22]], [G.box(0.5, 0.06, 0.04), 0x9fb6e8, [0, 1.62, -0.22]],
     [G.box(0.2, 0.1, 0.2), skinC, [0, 1.68, 0]], [G.box(0.42, 0.42, 0.42), skinC, [0, 1.9, 0]],
     [G.box(0.36, 0.08, 0.03), 0x101014, [0, 1.95, -0.215]], [G.box(0.14, 0.03, 0.03), 0x7a3030, [0, 1.79, -0.215]],
     [G.box(0.47, 0.16, 0.47), navy, [0, 2.15, 0]], [G.box(0.49, 0.05, 0.49), 0x111111, [0, 2.07, 0]], [G.box(0.42, 0.04, 0.24), 0x111111, [0, 2.07, -0.33]], [G.box(0.1, 0.09, 0.03), 0xd9b23a, [0, 2.17, -0.24]]];
   for (const q of B) if (q[2][1] >= 1.66) { const HSp = 1.45; q[2] = [q[2][0] * HSp, 1.9 + 0.16 + (q[2][1] - 1.9) * HSp, q[2][2] * HSp]; q[3] = q[3] || [0, 0, 0]; q[4] = [HSp, HSp, HSp]; }
-  g.add(new THREE.Mesh(propGeo(B), propMat));
+  codedG.add(new THREE.Mesh(propGeo(B), propMat));
   const armGeo = propGeo([[G.box(0.21, 0.72, 0.23), navy, [0, -0.34, 0]], [G.box(0.17, 0.16, 0.18), skinC, [0, -0.76, 0]]]);
-  const arms = []; for (const s of [-1, 1]) { const ap = new THREE.Group(); ap.position.set(0.49 * s, 1.6, 0); ap.add(new THREE.Mesh(armGeo, propMat)); g.add(ap); arms.push(ap); }
+  const arms = []; for (const s of [-1, 1]) { const ap = new THREE.Group(); ap.position.set(0.49 * s, 1.6, 0); ap.add(new THREE.Mesh(armGeo, propMat)); codedG.add(ap); arms.push(ap); }
   const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.scale.setScalar(0.6); sh.position.y = 0.04; g.add(sh);
   const tell = addTell(g, 3.9);
-  scene.add(g); return { g, legs, arms, tell };
+  scene.add(g); return { g, legs, arms, tell, codedG, skinC, glb: false, mixer: null, acts: {}, cur: '', act: null, root: null };
 }
 const COP_PATHS = [0, 3, 5, nbPaths[1], parkRing, gasPaths[1]];
 const cops = [];
@@ -7074,6 +7244,71 @@ function addCop(pathI, extra) {
 }
 for (const pi of COP_PATHS) addCop(pi, false);
 for (let i = 0; i < 3; i++) addCop(COP_PATHS[i], true);
+// v7x: Blender Cawp GLB. Draco then plain, coded fallback via ?cawp=coded. Shared skeleton clones.
+// Holder turned by PI (GLB faces +Z, the game faces -Z). Hitbox/AI stay on c.g / c.x,c.z.
+const CAWP = { loaded: false, failed: false, want: (() => { try { return new URLSearchParams(location.search).get('cawp') !== 'coded'; } catch (_) { return true; } })(), tmpl: null, clips: null, S: 1.3, lowApplied: null };
+function cawpPlay(c, name, ts, fade) {
+  const a = c.acts[name]; if (!a) return; if (c.cur === name) { a.setEffectiveTimeScale(ts); return; }
+  a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(fade).play(); if (c.act) c.act.fadeOut(fade); c.act = a; c.cur = name;
+}
+function cawpApplyLow() {
+  if (!CAWP.loaded || CAWP.lowApplied === KRO_LOWMAT) return; CAWP.lowApplied = KRO_LOWMAT;
+  for (const c of cops) if (c.root) c.root.traverse(o => { if (o.isMesh && o.userData.matHi) o.material = KRO_LOWMAT ? kgLowMat(o.userData.matHi) : o.userData.matHi; });
+}
+function cawpAttach(c) {
+  if (!CAWP.loaded || c.glb || !CAWP.tmpl) return;
+  const root = SkeletonUtils.clone(CAWP.tmpl), holder = new THREE.Group();
+  holder.rotation.y = Math.PI; holder.scale.setScalar(CAWP.S); holder.add(root); c.g.add(holder);
+  c.root = root; c.holder = holder; c.mixer = new THREE.AnimationMixer(root); c.acts = {};
+  for (const clip of CAWP.clips) { const a = c.mixer.clipAction(clip); c.acts[clip.name] = a; if (clip.name === 'swing_net') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+  root.traverse(o => {
+    if (o.userData && o.userData.kro_skin) o.visible = o.userData.kro_skin === 'cawp';
+    if (o.isMesh) {
+      o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false;
+      if (o.material && o.material.name === 'cawp_skin') { const m = o.material.clone(); m.name = 'cawp_skin'; m.color.setHex(c.skinC || pick(copSkin)); o.material = m; }
+      o.userData.matHi = o.material;
+      if (KRO_LOWMAT) o.material = kgLowMat(o.material);
+    }
+  });
+  c.codedG.visible = false; c.glb = true;
+}
+function cawpAnimate(c, dt, sp) {
+  if (c.knock <= 0) c.g.rotation.x = 0;
+  cawpApplyLow();
+  let want = 'idle', ts = 1, fade = 0.18;
+  if (c.knock > 0) { want = 'stunned'; fade = 0.08; }
+  else if (c.wind > 0) { want = 'point'; fade = 0.1; }
+  else if (c.st === 'chase' && sp > 3) { want = 'run'; ts = 1.15; }
+  else if (sp > 0.25) { want = 'walk'; ts = Math.min(1.6, Math.max(0.7, sp / Math.max(HEAT.copWalk || 1.6, 0.8))); }
+  cawpPlay(c, want, ts, fade); c.mixer.update(dt);
+}
+async function cawpLoad() {
+  if (CAWP.loaded || CAWP.failed || !CAWP.want) return CAWP.loaded;
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const L = new GLTFLoader(), dr = new DRACOLoader(); dr.setDecoderPath('./vendor/three/examples/jsm/libs/draco/gltf/'); L.setDRACOLoader(dr);
+    let gltf; try { gltf = await L.loadAsync('./models/kro-cawp-draco.glb'); } catch (e) { console.warn('Kro Cawp: Draco GLB failed, trying plain GLB', e && e.message); gltf = await L.loadAsync('./models/kro-cawp.glb'); }
+    dr.dispose(); const root = gltf.scene;
+    root.traverse(o => {
+      if (o.userData && o.userData.kro_skin) o.visible = o.userData.kro_skin === 'cawp';
+      if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; }
+    });
+    // match the coded Cawp's height (~2.54). Skip hidden netguy meshes — setFromObject would include the net and shrink the scale.
+    { root.updateMatrixWorld(true); const box = new THREE.Box3();
+      root.traverse(o => {
+        if (!o.isMesh || !o.visible) return;
+        const g = o.geometry; if (!g) return; if (!g.boundingBox) g.computeBoundingBox();
+        box.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld));
+      });
+      CAWP.S = 2.54 / Math.max(box.max.y - box.min.y, 0.5);
+    }
+    CAWP.tmpl = root; CAWP.clips = gltf.animations; CAWP.loaded = true;
+    for (const c of cops) cawpAttach(c);
+    return true;
+  } catch (e) { console.warn('Kro Cawp GLB unavailable, using the coded Cawp', e && e.message); CAWP.failed = true; return false; }
+}
+cawpLoad();
+window.__cawp = CAWP;
 function knockCop(c, dur = 3) { c.knock = dur; c.knockMax = dur; c.wind = 0; }
 function updateCops(dt, time) {
   const chase = heat.lvl > 0, cull = pedCull2 * 1.2;
@@ -7105,15 +7340,18 @@ function updateCops(dt, time) {
     c.g.position.set(c.x, groundY(c.x, c.z) + 0.1, c.z);
     const far = !chase && camera.position.distanceToSquared(c.g.position) > cull; c.g.visible = !far; if (far) continue;
     c.yaw = angLerp(c.yaw, yaw, damp(10, dt)); c.g.rotation.y = c.yaw;
-    c.phase += dt * sp * 3.0; const sw = Math.sin(c.phase) * (sp > 3 ? 0.9 : 0.45);
-    c.legs[0].rotation.x = sw; c.legs[1].rotation.x = -sw;
-    if (c.wind > 0) { c.arms[1].rotation.x = -2.9; c.arms[0].rotation.x = -0.4; }
-    else if (c.st === 'chase' && sp > 0) { c.arms[0].rotation.x = -sw * 1.1; c.arms[1].rotation.x = sw * 1.1; if (Math.sin(time * 3 + c.phase) > 0.6) c.arms[1].rotation.x = -2.6; }
-    else { c.arms[0].rotation.x = -sw * 0.8; c.arms[1].rotation.x = sw * 0.8; }
-    c.g.position.y += Math.abs(Math.sin(c.phase)) * 0.06;
     c.g.rotation.order = 'YXZ';
-    if (c.knock > 0) { const K = c.knockMax, down = Math.min(1, (K - c.knock) / 0.22) * Math.min(1, c.knock / 0.35); c.g.rotation.x = -1.45 * down; c.legs[0].rotation.x = 0.35; c.legs[1].rotation.x = -0.2; c.arms[0].rotation.x = -2.8; c.arms[1].rotation.x = -2.4; }
-    else c.g.rotation.x = 0;
+    if (c.glb) cawpAnimate(c, dt, sp);
+    else {
+      c.phase += dt * sp * 3.0; const sw = Math.sin(c.phase) * (sp > 3 ? 0.9 : 0.45);
+      c.legs[0].rotation.x = sw; c.legs[1].rotation.x = -sw;
+      if (c.wind > 0) { c.arms[1].rotation.x = -2.9; c.arms[0].rotation.x = -0.4; }
+      else if (c.st === 'chase' && sp > 0) { c.arms[0].rotation.x = -sw * 1.1; c.arms[1].rotation.x = sw * 1.1; if (Math.sin(time * 3 + c.phase) > 0.6) c.arms[1].rotation.x = -2.6; }
+      else { c.arms[0].rotation.x = -sw * 0.8; c.arms[1].rotation.x = sw * 0.8; }
+      c.g.position.y += Math.abs(Math.sin(c.phase)) * 0.06;
+      if (c.knock > 0) { const K = c.knockMax, down = Math.min(1, (K - c.knock) / 0.22) * Math.min(1, c.knock / 0.35); c.g.rotation.x = -1.45 * down; c.legs[0].rotation.x = 0.35; c.legs[1].rotation.x = -0.2; c.arms[0].rotation.x = -2.8; c.arms[1].rotation.x = -2.4; }
+      else c.g.rotation.x = 0;
+    }
   }
 }
 // ---- cop cars (generic two-tone, roof light bar)
@@ -8684,6 +8922,7 @@ function loadStory() {
   return s;
 }
 story = loadStory(); saveStory();
+window.__story = story;
 const stCh = () => CHAPTERS[Math.min(story.ci, CHAPTERS.length - 1)];
 const stGoal = () => story.done ? null : stCh().goals[story.gi] || null;
 function storyEv(k, amt = 1) {
