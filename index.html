@@ -6,6 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#331257">
+<meta name="description" content="Be Kro, a raven raised by a family of crows. Fly, prank and protect one painted town. Unlock a world beyond sight with UV Sight.">
+<meta property="og:title" content="Kro">
+<meta property="og:description" content="Be Kro, a raven raised by a family of crows. Fly, prank and protect one painted town. Unlock a world beyond sight with UV Sight.">
+<meta property="og:type" content="website">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -110,6 +114,19 @@ window.KroSave = (() => {
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
   #btnGust.cool{filter:saturate(.55) brightness(.85)}
   body.portrait #btnGust{right:calc(40*var(--u));bottom:calc(40.5*var(--u))}
+  /* v7y UV Sight */
+  #btnUV{width:calc(13*var(--u));height:calc(13*var(--u));right:calc(41*var(--u));bottom:calc(53*var(--u));background:rgba(140,80,240,.62)}
+  #btnUV b{font-size:1.6em}
+  #btnUV::after{content:'';position:absolute;inset:-5px;border-radius:50%;pointer-events:none;background:conic-gradient(rgba(236,214,255,.95) calc((1 - var(--cd,0)) * 360deg), rgba(40,20,80,.35) 0);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+  #btnUV.on{background:rgba(176,96,255,.95);box-shadow:0 0 14px #c58cff,0 0 28px #7a3cf0}
+  #btnUV.perm::after{background:conic-gradient(#ffd6ff 0deg,#9ad8ff 180deg,#ffd6ff 360deg)}
+  #btnUV.low{filter:saturate(.45) brightness(.8)}
+  body.portrait #btnUV{right:calc(40*var(--u));bottom:calc(57*var(--u))}
+  body.squirrel #btnUV{opacity:.3;pointer-events:none}
+  #uvHud{position:fixed;right:max(10px,var(--sr,0px));top:calc(max(8px, var(--st,0px)) + 38*var(--u) + 6px);z-index:6;display:none;gap:7px;align-items:center;padding:4px 10px;border-radius:12px;background:rgba(40,16,80,.74);border:2px solid #b46bff;color:#f4eaff;font:800 12px system-ui,sans-serif;box-shadow:0 0 12px rgba(122,60,240,.55);pointer-events:none}
+  #uvHud.show{display:flex} #uvHud i{font-style:normal;color:#ffd6ff;font-size:11px} #uvHud span{opacity:.8;font-weight:700}
+  .achCos .uvReqs{flex-basis:100%;font-size:11px;color:#e6d6ff;margin:-2px 0 2px 2px}
   #achBadge{display:inline-block;margin:2px 0 4px;padding:2px 8px;border-radius:9px;background:rgba(60,50,48,.55);color:#ffe2b0;font:800 11px system-ui,sans-serif;border:1.5px solid #ffc93c}
   #heistInd{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:7;display:none}
   #heistInd span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;border-radius:50%;background:rgba(110,60,10,.6);border:2px solid #ffc93c;box-shadow:0 0 12px #ff9a2a;animation:heistPulse .55s infinite alternate}
@@ -681,7 +698,9 @@ window.KroSave = (() => {
   <div class="abtn" id="btnSoar"><b>➶</b>SOAR</div>
   <div class="abtn" id="btnDrop"><b>●</b>DROP</div>
   <div class="abtn" id="btnGust"><b>≋</b>GUST</div>
+  <div class="abtn" id="btnUV"><b>◉</b>UV</div>
 </div>
+<div id="uvHud"></div>
 <button id="btnNestUpg">🪺 Nest</button>
 
 <div id="quest"><div id="stHead"><b id="stTag">PROLOGUE</b><span id="stName">The Odd Egg</span><span id="stStep">1/3</span></div><div id="qHead"><span id="qIcon">🍟</span><span id="qText">…</span><span id="qProg"></span></div><div id="qWhy"></div>
@@ -840,6 +859,7 @@ THE SOFTWARE.</pre>
     </div>
   </div>
   <div class="startCard">
+    <p class="startTag" style="text-align:center;font-weight:800;color:#c9a2ff;letter-spacing:.02em">👁 UV Sight: Unlock a world beyond sight</p>
     <p>You are <b style="color:#ffe229">Kro</b> — totally a crow. Rule the plaza parking lot, skim through <b style="color:#ffe229">fries</b> to reload and boost, and snatch <b style="color:#1ee8ff">shiny trinkets</b>.</p>
     <p>Bomb pedestrians (+100). Splat a glowing <b style="color:#1ee8ff">phone</b> (+1000). 3 phones = <b style="color:#ff4fb8">Mega Scatter-Bomb</b>.</p>
     <p>Roam the whole town — neighborhood, park, gas station and <b style="color:#ff9b38">drive-thru fry hotspot</b>. Follow the yellow arrow for <b style="color:#9cff2e">quests</b> from your rooftop nest.</p>
@@ -1146,7 +1166,7 @@ function gfxFrame() {
     sun.target.position.copy(_sunF); sun.position.copy(_sunF).addScaledVector(SUN_DIR, 160); sun.target.updateMatrixWorld();
   }
 }
-function renderInk() { skyDome.position.copy(camera.position); gfxFrame(); if (post.on && post.composer) post.composer.render(); else renderer.render(scene, camera); }
+function renderInk() { skyDome.position.copy(camera.position); gfxFrame(); if (window.uvFrame) window.uvFrame(); if (post.on && post.composer) post.composer.render(); else renderer.render(scene, camera); }
 renderer.info.autoReset = false;
 resizeInk();
 window.addEventListener('resize', () => setTimeout(resizeInk, 0)); window.addEventListener('orientationchange', () => setTimeout(resizeInk, 300));
@@ -1911,6 +1931,40 @@ function updateMovingCars(dt) {
 // ================================================================ end v2 zones
 
 instanced(new THREE.BoxGeometry(1, 0.3, 1), matCurb, islandList.map(p => ({ ...p, sy: 1 })));
+// ---- v7z wilderness patch: a little wild woods with a second SMALL pond, north of the warehouses behind the plaza mall,
+// on the east side (opposite the main pond in the west park). Flat ground only. Pond layers reuse the main pond's exact heights
+// (shore 0.04, rim 0.05, water 0.07, pads 0.09) so the ground-layer depth ranking is unchanged.
+const WILD = { x: 192, z: -300, rx: 34, rz: 24 }, WILD_POND = { x: 196, z: -303, rx: 12, rz: 8.5 };
+{
+  const inWP = (x, z, k = 1) => ((x - WILD_POND.x) / (WILD_POND.rx * k)) ** 2 + ((z - WILD_POND.z) / (WILD_POND.rz * k)) ** 2 < 1;
+  const shore = new THREE.Mesh(new THREE.CircleGeometry(1, 28), M(0xcdbf92)); shore.rotation.x = -Math.PI / 2; shore.scale.set(WILD_POND.rx + 2.2, WILD_POND.rz + 2.2, 1); shore.position.set(WILD_POND.x, 0.04, WILD_POND.z); scene.add(shore);
+  const rim = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 36), M(0x8fbf62)); rim.rotation.x = -Math.PI / 2; rim.scale.set(WILD_POND.rx + 1.4, WILD_POND.rz + 1.4, 1); rim.position.set(WILD_POND.x, 0.05, WILD_POND.z); scene.add(rim);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(1, 28), M(0x3f9be0, { accent: true, emissive: 0x0b2c4f })); water.rotation.x = -Math.PI / 2; water.scale.set(WILD_POND.rx, WILD_POND.rz, 1); water.position.set(WILD_POND.x, 0.07, WILD_POND.z); scene.add(water);
+  for (let i = 0; i < 5; i++) { const a = rand(0, 6.28), r = rand(0.25, 0.7); const lp = new THREE.Mesh(new THREE.CircleGeometry(0.9, 7), M(0x4f9a3c)); lp.rotation.x = -Math.PI / 2; lp.position.set(WILD_POND.x + Math.cos(a) * WILD_POND.rx * r, 0.09, WILD_POND.z + Math.sin(a) * WILD_POND.rz * r); scene.add(lp); }
+  mapFeat.push({ t: 'e', x: WILD_POND.x, z: WILD_POND.z, rx: WILD_POND.rx, rz: WILD_POND.rz, c: '#3f86c8' });
+  // clustered wild trees (mostly conifers), kept off the pond and its shore
+  const spots = [[-28, -14, 'conifer', 1.5], [-24, 8, 'round', 1.3], [-30, -2, 'conifer', 1.2], [-18, -19, 'conifer', 1.7], [-8, -21, 'round', 1.2], [4, -22, 'conifer', 1.4],
+    [16, -19, 'conifer', 1.6], [27, -12, 'round', 1.4], [30, 0, 'conifer', 1.3], [26, 12, 'conifer', 1.6], [17, 19, 'round', 1.3], [6, 21, 'conifer', 1.5],
+    [-6, 20, 'conifer', 1.2], [-17, 17, 'round', 1.5], [-27, 16, 'conifer', 1.4], [-12, -12, 'round', 0.9], [20, 4, 'conifer', 1.0], [-20, 0, 'conifer', 1.1]];
+  for (const [dx, dz, k, s] of spots) { const x = WILD.x + dx, z = WILD.z + dz; if (inWP(x, z, 1.45) || colliderAt(x, z)) continue; tree(x, z, s, k); }
+  for (const [dx, dz, s] of [[-22, -6, 1.1], [-14, 12, 0.9], [12, -14, 1.0], [22, 8, 1.1], [2, 15, 0.8], [-8, -16, 0.9], [30, 8, 0.8]]) { const x = WILD.x + dx, z = WILD.z + dz; if (!inWP(x, z, 1.4) && !colliderAt(x, z)) bush(x, z, s); }
+  // rocks (shared dodecahedron), tall grass / reeds and a fallen log: one instanced mesh each
+  const rocks = [[-16, 4, 1.3], [-13, 7, 0.8], [14, -6, 1.1], [17, -3, 0.7], [-4, 12, 0.9], [8, 11, 1.2], [24, -6, 0.8], [-24, 12, 1.0]];
+  const rockL = []; for (const [dx, dz, s] of rocks) { const x = WILD.x + dx, z = WILD.z + dz; if (inWP(x, z, 1.2)) continue; rockL.push({ x, y: 0.35 * s, z, sx: s, sy: 0.75 * s, sz: 0.9 * s, ry: rand(0, 6), rz: rand(-0.2, 0.2), color: [0x9a9a94, 0x86867f, 0xa9a59a][(Math.random() * 3) | 0] }); if (s > 1) addCollider(x, z, 2 * s, 2 * s, 1.1 * s, 'rock'); }
+  instanced(new THREE.DodecahedronGeometry(1, 0), M(0xffffff), rockL);
+  const grassL = [];
+  for (let i = 0; i < 150; i++) { const a = rand(0, 6.28), r = Math.sqrt(Math.random()); const x = WILD.x + Math.cos(a) * WILD.rx * r, z = WILD.z + Math.sin(a) * WILD.rz * r;
+    if (inWP(x, z, 1.08) || colliderAt(x, z)) continue; const reed = inWP(x, z, 1.45); const h = reed ? rand(1.6, 2.4) : rand(0.9, 1.6);
+    grassL.push({ x, y: h / 2, z, sx: reed ? 0.16 : 0.28, sy: h, sz: reed ? 0.16 : 0.28, ry: rand(0, 6), rz: rand(-0.12, 0.12), color: reed ? 0x7fae4a : [0x5aa83e, 0x6bbd48, 0x4f9a3c][(Math.random() * 3) | 0] }); }
+  for (let i = 0; i < 26; i++) { const a = rand(0, 6.28); const x = WILD_POND.x + Math.cos(a) * (WILD_POND.rx + 0.6), z = WILD_POND.z + Math.sin(a) * (WILD_POND.rz + 0.6); if (colliderAt(x, z)) continue;
+    const h = rand(1.8, 2.6); grassL.push({ x, y: h / 2, z, sx: 0.14, sy: h, sz: 0.14, rz: rand(-0.1, 0.1), color: 0x86b04c });
+    if (i % 5 === 0) grassL.push({ x, y: h + 0.15, z, sx: 0.22, sy: 0.55, sz: 0.22, color: 0x7a5230 }); } // cattail heads
+  instanced(new THREE.ConeGeometry(1, 1, 4), M(0xffffff), grassL);
+  { const lx = WILD.x - 10, lz = WILD.z - 13; const log = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 7, 8), M(0x7a5236)); log.rotation.z = Math.PI / 2; log.rotation.y = 0.5; log.position.set(lx, 0.55, lz); scene.add(log);
+    const end = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 8), M(0xc9a36e)); end.rotation.z = Math.PI / 2; end.rotation.y = 0.5; end.position.set(lx + Math.cos(0.5) * 3.52, 0.55, lz - Math.sin(0.5) * 3.52); scene.add(end);
+    addCollider(lx, lz, 7, 4, 1.1, 'log'); }
+  block(WILD.x, WILD.z, WILD.rx * 2, WILD.rz * 2);
+}
 trunkList.mesh = instanced(new THREE.CylinderGeometry(0.5, 0.6, 1, 6), M(0x6b4a2f), trunkList);
 // v6 fluffy canopy: a lumpy cloud-like blob with softened (sphere-blended) normals so the soft cel ramp paints it round
 function fluffGeo(r, ws, hs, seed) {
@@ -2270,6 +2324,93 @@ const _kgA2 = new THREE.Quaternion();
 function kgTip(side, out) { const o = KG.tips && KG.tips[side]; if (!o) return false; o.getWorldPosition(out); return true; }
 function kgWingPoint(out) { const side = Math.random() < 0.5 ? 1 : -1, b = pick(KG.wingBones[side]); b.getWorldPosition(out); out.x += rand(-0.15, 0.15); out.y += rand(0, 0.15); out.z += rand(-0.15, 0.15); }
 function kgEnable(on) { KG.want = on; KG.on = !!(on && KG.loaded); if (KG.holder) KG.holder.visible = KG.on; crow.coded.visible = !KG.on; KG.lowApplied = null; if (KG.on) kgApplySkin(); else if (KG.loaded) { for (const e of KG.eyes) e.visible = false; if (KG.chips) KG.chips.visible = false; if (clsParts.halo) clsParts.halo.visible = true; } }
+// ---- Violet Gleam skin (UV Sight): original iridescent violet/blue/teal plumage inspired by how birds see raven feathers in UV.
+// Runtime only: the classic raven material is cloned and recoloured in its shader, using a per-vertex mask (ruff / beak+feet / eye / wingtip)
+// built from the skin weights, so the GLB and its variants stay untouched. High/Medium: view-angle (fresnel) iridescence. Low: Lambert + baked vertex gradient.
+const UVS = { id: 'uvgleam', hi: null, lo: null, maskReady: false, pulse: 0, U: { uUvT: { value: 0 }, uUvPulse: { value: 0 }, uUvLow: { value: 0 }, uUvBlaze: { value: 0 } } };
+function uvBuildMask(mesh) {
+  if (UVS.maskReady) return; const g = mesh.geometry, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
+  const names = mesh.skeleton.bones.map(b => b.name), n = P.count, A = new Float32Array(n * 4);
+  const grp = nm => /^(beak|jaw)$/.test(nm) ? 1 : /^(foot|shin|thigh)/.test(nm) ? 2 : nm === 'neck' ? 3 : nm === 'head' ? 4 : nm === 'body' ? 5 : /^(pri|sec|ter|hand|forearm|upperarm|shoulder)/.test(nm) ? 6 : 0;
+  const gs = names.map(grp);
+  for (let i = 0; i < n; i++) {
+    const w = [0, 0, 0, 0, 0, 0, 0];
+    for (let k = 0; k < 4; k++) w[gs[SI.getComponent(i, k)] || 0] += SW.getComponent(i, k);
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = g.attributes.uv.getX(i), v = g.attributes.uv.getY(i);
+    const eye = Math.abs(x) > 0.04 && Math.abs(x) < 0.09 && y > 0.535 && y < 0.585 && z > 0.29 && z < 0.345 && u >= 0.75 && v >= 0.45 && v <= 0.75;
+    const hard = w[1] + w[2] > 0.5;
+    let ruff = Math.min(1, w[3] * 1.3 + w[4] * 0.45);
+    if (w[5] > 0.3 && z > 0.02) ruff = Math.max(ruff, Math.min(1, (z - 0.02) / 0.12) * Math.min(1, w[5] * 1.2));   // chest front
+    if (hard || eye) ruff = 0;
+    const tip = Math.min(1, Math.max(0, (Math.abs(x) - 0.5) / 0.42)) * Math.min(1, w[6] * 1.5);
+    A[i * 4] = hard ? 0 : ruff; A[i * 4 + 1] = hard ? 1 : 0; A[i * 4 + 2] = eye ? 1 : 0; A[i * 4 + 3] = tip;
+  }
+  g.setAttribute('aUvMask', new THREE.BufferAttribute(A, 4)); UVS.maskReady = true;
+}
+function uvShader(mat, low) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uUvT = UVS.U.uUvT; sh.uniforms.uUvPulse = UVS.U.uUvPulse; sh.uniforms.uUvBlaze = UVS.U.uUvBlaze; sh.uniforms.uUvLow = { value: low ? 1 : 0 };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aUvMask; varying vec4 vUvMask; varying vec3 vUvPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvUvMask = aUvMask; vUvPos = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vUvMask; varying vec3 vUvPos; uniform float uUvT; uniform float uUvPulse; uniform float uUvLow; uniform float uUvBlaze;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float d = smoothstep(0.10, 0.50, lum);                       // keep the painted feather detail, lift it into violet
+        float ruff = vUvMask.x, hard = vUvMask.y, eye = vUvMask.z, tip = vUvMask.w;
+        vec3 base = mix(vec3(0.045, 0.010, 0.12), vec3(0.20, 0.05, 0.42), d);
+        float band = 0.5 + 0.5 * sin(vUvPos.y * 26.0 + vUvPos.z * 14.0 + lum * 6.0);   // cheap baked shimmer bands (the Low fallback look)
+        vec3 grad = mix(vec3(0.20, 0.05, 0.48), vec3(0.05, 0.16, 0.55), band);
+        grad = mix(grad, vec3(0.03, 0.40, 0.38), smoothstep(0.62, 1.0, band) * 0.7);
+        base = mix(base, grad, 0.30 + 0.25 * uUvLow);
+        vec3 rc = mix(vec3(0.30, 0.07, 0.62), vec3(0.06, 0.46, 0.44), 0.25 + 0.45 * band);   // neck + chest ruff: brightest, teal/cyan glints
+        rc = mix(rc, vec3(0.10, 0.22, 0.66), 0.25 * (1.0 - band));
+        base = mix(base, rc * (0.85 + 0.35 * d), ruff * 0.85);
+        base *= 1.0 - 0.62 * tip;                                                            // darker wingtips
+        vec3 bk = mix(vec3(0.12, 0.04, 0.22), vec3(0.30, 0.14, 0.46), d);                     // purple-tinted beak + feet
+        base = mix(base, bk, hard);
+        float pulse = uUvPulse * (0.5 + 0.5 * sin(uUvT * 2.4 + vUvPos.y * 9.0));
+        base *= (1.0 + 0.16 * pulse) * (1.0 + 0.6 * uUvBlaze);   // v7y: blazes in UV Sight
+        diffuseColor.rgb = mix(base, diffuseColor.rgb, eye); }`)
+      .replace('#include <opaque_fragment>', `${low ? '' : `{ vec3 uN = normalize(normal); vec3 uV = normalize(vViewPosition);
+        float ndv = clamp(dot(uN, uV), 0.0, 1.0); float fr = pow(1.0 - ndv, 1.5);
+        float ph = fract(fr * 1.15 + vUvPos.y * 1.6 + 0.08 * sin(uUvT * 1.3) * uUvPulse + vUvMask.x * 0.18);
+        vec3 ir = mix(vec3(0.40, 0.10, 0.85), vec3(0.10, 0.22, 0.85), smoothstep(0.0, 0.38, ph));
+        ir = mix(ir, vec3(0.05, 0.55, 0.50), smoothstep(0.36, 0.68, ph));
+        ir = mix(ir, vec3(0.42, 0.12, 0.82), smoothstep(0.70, 1.0, ph));
+        float k = (0.22 + 0.62 * fr) * (1.0 - 0.55 * vUvMask.w) * (1.0 - 0.5 * vUvMask.y);
+        float ol = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
+        outgoingLight = mix(outgoingLight, ir * (0.25 + 1.1 * ol), k * 0.8 * (1.0 - vUvMask.z));
+        outgoingLight += ir * (fr * 0.12 + 0.2 * uUvBlaze) * (1.0 - vUvMask.z); }   // view-angle iridescence + soft coloured rim
+      `}#include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'uvgleam' + (low ? '-lo' : '');
+  return mat;
+}
+function uvMaterial(src, low) {
+  const key = low ? 'lo' : 'hi'; if (UVS[key] && UVS[key].userData.uvSrc === src) return UVS[key];
+  const m = src.clone(); m.name = 'kro_raven_uvgleam' + (low ? '_low' : ''); m.userData.uvSrc = src;
+  if (!low && 'iridescence' in m) m.iridescence = 0;
+  UVS[key] = uvShader(m, low); return UVS[key];
+}
+function uvApplyToRaven() {
+  if (!KG.loaded || skinCur !== UVS.id) return;
+  const mesh = KG.root.getObjectByName('Kro_Raven'); if (!mesh) return;
+  uvBuildMask(mesh);
+  const src = mesh.userData.kgVar ? (mesh.userData.kgVar.classic || mesh.userData.kgBase) : mesh.material;
+  mesh.material = uvMaterial(KRO_LOWMAT ? kgLowMat(src) : src, !!KRO_LOWMAT);
+}
+function uvTick(time) {
+  if (skinCur !== UVS.id) return;
+  UVS.U.uUvT.value = time;
+  const flying = KG.on ? (KG.state === 'flap' || KG.state === 'glide') : !(crow.legT > 0.5);
+  UVS.pulse += ((flying ? 1 : 0) - UVS.pulse) * 0.05; UVS.U.uUvPulse.value = UVS.pulse;
+}
+function uvOwned() { return skins.unlocked.includes(UVS.id); }
+function uvBuyOrSelect() { // v7y: Violet Gleam is earned (no longer sold); owners just toggle it
+  if (!uvOwned()) { const R = window.uvGleamReq ? uvGleamReq() : null; if (R) { $('menuNote').textContent = `Violet Gleam: find all ${R.spN} UV spirits, beat the goose and Rudy, reach LV ${R.lvMax}.`; setTimeout(() => $('menuNote').textContent = '', 3000); } return; }
+  skins.sel = skins.sel === UVS.id ? 'default' : UVS.id; saveSkins(); applySkin(skins.sel); syncSkinLabel(); renderAch();
+}
 function kgApplySkin() {
   if (!KG.loaded) return; const skin = (skinCur === 'circuit' || skinCur === 'tagged') ? skinCur : (kroClass || 'classic'); KG.lowApplied = KRO_LOWMAT;
   KG.root.traverse(o => { if (o.isMesh && o.userData.kgBase) { const m = o.userData.kgVar[skin] || o.userData.kgBase; o.material = KRO_LOWMAT ? kgLowMat(m) : m; } });
@@ -2277,6 +2418,7 @@ function kgApplySkin() {
   const circ = skinCur === 'circuit'; if (KG.chips) KG.chips.visible = circ; if (KG.eyes) for (const e of KG.eyes) e.visible = circ;
   if (clsParts.halo) clsParts.halo.visible = !KG.on;
   PFX.wet = false; if (typeof pondSync === 'function') pondSync();
+  uvApplyToRaven();
 }
 function kgPlay(name, ts, fade) { const a = KG.acts[name]; if (!a) return; if (KG.cur === name) { a.setEffectiveTimeScale(ts); return; }
   a.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(fade).play(); if (KG.act) KG.act.fadeOut(fade); KG.act = a; KG.cur = name; }
@@ -2299,12 +2441,12 @@ function kgUpdate(dt, time) {
   if (KG.cawT > 0 && want !== 'caw' && B.jaw && KG.jawOpen) B.jaw.quaternion.slerp(KG.jawOpen, Math.sin(Math.min(1, KG.cawT / 0.7) * Math.PI));   // caw while flying: beak opens
   KG.holder.position.y = KG.yFly + (KG.yGnd - KG.yFly) * Math.min(1, Math.max(0, crow.legT || 0));
   for (const a of KG.acc) { if (a.k === 'cos:crown' || a.k === 'cos:feather') a.o.visible = crowCrown.visible; }
-  const molten = kroClass === 'mayhem' && skinCur !== 'circuit' && skinCur !== 'tagged';
+  const molten = kroClass === 'mayhem' && skinCur !== 'circuit' && skinCur !== 'tagged' && skinCur !== UVS.id;
   if (molten) { const ei = 0.5 + 0.6 * (0.5 + 0.5 * Math.sin(time * 1.7)) + 0.12 * Math.sin(time * 5.3);   // slow lava pulse + a little flicker
     KG.root.traverse(o => { if (o.isMesh && o.userData.kgBase) o.material.emissiveIntensity = ei; }); }
   embUpdate(dt, molten && crow.group.visible && (KG.state === 'flap' || KG.state === 'glide'));
   paintUpdate(dt, skinCur === 'tagged' && crow.group.visible && (KG.state === 'flap' || KG.state === 'glide'));
-  pondTick(dt, time);
+  pondTick(dt, time); uvTick(time);
   if (skinCur === 'circuit') { const p = 0.85 + 0.15 * Math.sin(time * 3), ei = 1.3 + 0.9 * (0.5 + 0.5 * Math.sin(time * 2.6)), hue = 0.44 + 0.03 * Math.sin(time * 1.7);   // pulsing traces + eye glow
     KG.root.traverse(o => { if (o.isMesh && o.userData.kgBase) { const m = o.material; m.emissiveIntensity = ei; m.emissive.setHSL(hue, 0.55, 0.88); } });
     for (const e of KG.eyes) e.scale.setScalar(e.userData.k / (KG.bones.head.getWorldScale(_kgS).x / crow.group.scale.x) * p);
@@ -5573,6 +5715,10 @@ const SKIN_DEF = { circuit: [ // v5n: green circuit-board feathers (shader), cop
   { c: 0x1c8a42, e: 0x000000, a: 0x2fd8b0, b: 0x9ff6e0, k: 0.22, s: 0.18 },
   { c: 0x16703a, e: 0x000000, a: 0x2fd8b0, b: 0xc8fbe8, k: 0.2, s: 0.16 },
   { c: 0x1c8a42, e: 0x020c06, a: 0x6bfff0, b: 0xe0ffff, k: 0.25, s: 0.2 },
+], uvgleam: [ // Violet Gleam (coded fallback): deep violet with purple/teal rims
+  { c: 0x3a1a78, e: 0x0c0424, a: 0x8a3cf0, b: 0x2fd8c8, k: 0.42, s: 0.3 },
+  { c: 0x4a2290, e: 0x0c0424, a: 0x3f6cf0, b: 0x3fe0d0, k: 0.4, s: 0.28 },
+  { c: 0x3a1a78, e: 0x100630, a: 0x9a52ff, b: 0x5ff0e0, k: 0.44, s: 0.3 },
 ] };
 // board hardware that only shows with the Circuit skin: an IC on the back, capacitors, little chips on the wing coverts, arcs + sparks
 const circParts = new THREE.Group(); crow.group.add(circParts);
@@ -5606,7 +5752,7 @@ function updateCircuitFx(dt, time) {
   circFx.arcT -= dt; arcMat.opacity = circFx.arcT > 0 ? 0.6 + 0.4 * Math.random() : 0;
   if (circFx.sparkCd <= 0 && typeof sparkBurst === 'function') { if (KG.on && KG.wingBones) kgWingPoint(_cw); else { const w = pick(crow.wings); _cw.set(rand(0.2, 0.9) * w.s, 0.08, rand(-0.1, 0.2)); w.pivot.localToWorld(_cw); } sparkBurst(_cw, 2, 0x9ffff4); circFx.sparkCd = rand(0.7, 1.8); circFx.sparks++; }
 }
-const SKIN_NAMES = { default: 'Default', circuit: 'Circuit Crow', tagged: 'Tagged' };
+const SKIN_NAMES = { default: 'Default', circuit: 'Circuit Crow', tagged: 'Tagged', uvgleam: 'Violet Gleam' };
 function setMatLook(m, L) {
   m.color.copy(L.c instanceof THREE.Color ? L.c : new THREE.Color(L.c)); m.emissive.copy(L.e instanceof THREE.Color ? L.e : new THREE.Color(L.e));
   m.userData.rimA.copy(L.a instanceof THREE.Color ? L.a : new THREE.Color(L.a)); m.userData.rimB.copy(L.b instanceof THREE.Color ? L.b : new THREE.Color(L.b));
@@ -6099,7 +6245,7 @@ function renderAch() {
       <div class="achTiers">${T.tiers.map((t, i) => `<span class="${i < gi ? 'got' : ''}">${i < gi ? '✓' : '🔒'} ${t.n} · ${t.title}</span>`).join('')}</div></div>`;
   }
   const tb = (id, label) => `<button data-trail="${id}" class="${ach.trail === id ? 'sel' : ''}" ${id === 'none' || achHas(id) ? '' : 'disabled'}>${label}${id !== 'none' && !achHas(id) ? ' 🔒' : ''}</button>`;
-  h += `<div class="achCos"><b>Trail:</b>${tb('none', 'None')}${tb('storm', 'Storm')}${tb('ringtail', 'Ringtail')}${tb('gold', 'Gold')}${tb('paint', 'Rainbow Drip')}<b style="margin-left:6px">Crown:</b><button data-crown="1" ${achHas('crown') ? '' : 'disabled'}>${achHas('crown') ? (ach.crown !== false ? '👑 On' : 'Off') : 'Pond Crown 🔒'}</button><b style="margin-left:6px">Badge:</b><button data-badge="1" ${achHas('badge') ? '' : 'disabled'}>${achHas('badge') ? (ach.badge ? '🦝🛡 On' : 'Off') : 'Fry Guardian 🔒'}</button></div>
+  h += `<div class="achCos"><b>Trail:</b>${tb('none', 'None')}${tb('storm', 'Storm')}${tb('ringtail', 'Ringtail')}${tb('gold', 'Gold')}${tb('paint', 'Rainbow Drip')}<b style="margin-left:6px">Crown:</b><button data-crown="1" ${achHas('crown') ? '' : 'disabled'}>${achHas('crown') ? (ach.crown !== false ? '👑 On' : 'Off') : 'Pond Crown 🔒'}</button><b style="margin-left:6px">Skin:</b>${skins.unlocked.includes('uvgleam') ? `<button data-uvskin="1" class="${skins.sel === 'uvgleam' ? 'sel' : ''}">💜 Violet Gleam${skins.sel === 'uvgleam' ? ' ✓' : ''}</button>` : (() => { const R = window.uvGleamReq ? uvGleamReq() : { sp: 0, spN: 12, goose: false, rudy: false, lv: 1, lvMax: 6 }; return `<button data-uvskin="1" disabled>💜 Violet Gleam 🔒</button><span class="uvReqs">Earn it: 👻 ${R.sp}/${R.spN} UV spirits · 🪿 Goose ${R.goose ? '✓' : '✗'} · 🎨 Rudy ${R.rudy ? '✓' : '✗'} · ⭐ LV ${R.lv}/${R.lvMax}</span>`; })()}<b style="margin-left:6px">Badge:</b><button data-badge="1" ${achHas('badge') ? '' : 'disabled'}>${achHas('badge') ? (ach.badge ? '🦝🛡 On' : 'Off') : 'Fry Guardian 🔒'}</button></div>
     <div class="achPerks">Perks: ${achHas('longMega') ? '✓ Long Mega' : '🔒 Long Mega'} · ${achHas('magnet') ? '✓ Fry Magnet' : '🔒 Fry Magnet'}</div>
     <button class="mbtn primary" id="mAchBack">◂ Back</button>`;
   el.innerHTML = h;
@@ -6109,7 +6255,8 @@ $('menuAch').addEventListener('click', e => { const t = e.target.closest('button
   if (t.id === 'mAchBack') return showAch(false);
   if (t.dataset.trail) { ach.trail = t.dataset.trail; saveAch(); renderAch(); }
   if (t.dataset.crown) { ach.crown = ach.crown === false; saveAch(); syncCrown(); renderAch(); }
-  if (t.dataset.badge) { ach.badge = !ach.badge; saveAch(); syncBadge(); renderAch(); } });
+  if (t.dataset.badge) { ach.badge = !ach.badge; saveAch(); syncBadge(); renderAch(); }
+  if (t.dataset.uvskin) uvBuyOrSelect(); });
 onTap('mAch', () => showAch(true));
 onTap('mIntro', () => { if (window.__intro) window.__intro.show(true); });
 holdBtn($('btnGust'), () => { startGust(); });
@@ -7636,7 +7783,8 @@ function setHeat(n, why) {
   }
   drawHeatHud();
 }
-function addHeat(why) { if (!heatOn() || tutCalm()) return false; // v7d: cops stay calm during the tutorial
+function addHeat(why) { if (!heatOn() || tutCalm()) return false; if (window.uvHeatShield && window.uvHeatShield()) return false; // v7y: Spirit Wolf's Moon Guard
+  // v7d: cops stay calm during the tutorial
   if (heat.incT > 0) return false; heat.incT = heatIncCd(); setHeat(heat.lvl + 1, why); return true; }
 function heatOnKO() { if (heat.lvl > 0) { heat.stats.kos++; setHeat(0, 'ko'); } if (heat.carrying) { heat.carrying = false; donut.held.visible = false; } }
 function resetHeat() {
@@ -9102,16 +9250,17 @@ function sbEligible(o) {
   for (let x = o; x; x = x.parent) if (x === crow.group || (x.userData && x.userData.noBatch)) return false;
   return sbVisible(o);
 }
-function sbSnap(o) { return { e: o.matrixWorld.elements.slice(), mat: o.material, geo: o.geometry, p: o.parent, c: o.material.color.getHex(), em: o.material.emissive ? o.material.emissive.getHex() : 0 }; }
+const sbBC = m => window.uvSbBase ? window.uvSbBase(m) : m.color, sbBE = m => window.uvSbBaseE ? window.uvSbBaseE(m) : m.emissive; // v7y: UV Sight swaps colours; batches compare/bake the originals
+function sbSnap(o) { return { e: o.matrixWorld.elements.slice(), mat: o.material, geo: o.geometry, p: o.parent, c: sbBC(o.material).getHex(), em: o.material.emissive ? sbBE(o.material).getHex() : 0 }; }
 function sbSame(o, s) {
-  if (o.material !== s.mat || o.geometry !== s.geo || o.parent !== s.p || !sbVisible(o) || o.material.color.getHex() !== s.c || (o.material.emissive && o.material.emissive.getHex() !== s.em)) return false;
+  if (o.material !== s.mat || o.geometry !== s.geo || o.parent !== s.p || !sbVisible(o) || sbBC(o.material).getHex() !== s.c || (o.material.emissive && sbBE(o.material).getHex() !== s.em)) return false;
   const e = o.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(e[i] - s.e[i]) > 1e-4) return false; return true;
 }
 function sbSig(m) { const k = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; if (k.replace(/-lo$/, '') !== 'paint-v6' || m.polygonOffset) return 'own:' + m.uuid;
-  const u = m.userData || {}; return ['p', m.emissive.getHex(), m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.vertexColors ? 'v' : '', u.paint ?? 1, u.rimG ?? 0, u.rimK ?? 0, u.spec ?? 0, m.gradientMap ? m.gradientMap.uuid : ''].join('|'); }
+  const u = m.userData || {}; return ['p', sbBE(m).getHex(), m.side, m.flatShading ? 1 : 0, m.fog ? 1 : 0, m.vertexColors ? 'v' : '', u.paint ?? 1, u.rimG ?? 0, u.rimK ?? 0, u.spec ?? 0, m.gradientMap ? m.gradientMap.uuid : ''].join('|'); }
 function sbMat(src, sig) { // one shared, vertex-coloured toon material per paint signature
   if (sig.startsWith('own:')) return src; let m = SB.mats.get(sig); if (m) return m;
-  m = brushify(new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: src.gradientMap, emissive: src.emissive.clone(), side: src.side, flatShading: src.flatShading, fog: src.fog }));
+  m = brushify(new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: src.gradientMap, emissive: sbBE(src).clone(), side: src.side, flatShading: src.flatShading, fog: src.fog })); if (window.uvSbMat) window.uvSbMat(m);
   for (const k of ['paint', 'rimG', 'rimK', 'spec', 'rimA', 'rimB']) if (src.userData[k] !== undefined) m.userData[k] = src.userData[k];
   SB.mats.set(sig, m); return m;
 }
@@ -9129,9 +9278,10 @@ function sbBuild() {
     for (const [o] of G2.list) { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       g.clearGroups(); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'color') g.deleteAttribute(a);
       if (own && !!o.material.vertexColors !== !!g.attributes.color) { if (g.attributes.color) g.deleteAttribute('color'); }
-      if (!own) { const N = g.attributes.position.count, src = g.attributes.color && o.material.vertexColors ? g.attributes.color : null, a = new Float32Array(N * 3), col = o.material.color;
-        for (let i = 0; i < N; i++) { a[i * 3] = (src ? src.getX(i) : 1) * col.r; a[i * 3 + 1] = (src ? src.getY(i) : 1) * col.g; a[i * 3 + 2] = (src ? src.getZ(i) : 1) * col.b; }
-        g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+      if (!own) { const N = g.attributes.position.count, src = g.attributes.color && o.material.vertexColors ? g.attributes.color : null, a = new Float32Array(N * 3), col = sbBC(o.material), ua = new Float32Array(N * 4), uq = [col.r, col.g, col.b, 0];
+        if (window.uvSbColor) window.uvSbColor(o, o.material, uq);
+        for (let i = 0; i < N; i++) { const vr = src ? src.getX(i) : 1, vg = src ? src.getY(i) : 1, vb = src ? src.getZ(i) : 1; a[i * 3] = vr * col.r; a[i * 3 + 1] = vg * col.g; a[i * 3 + 2] = vb * col.b; ua[i * 4] = vr * uq[0]; ua[i * 4 + 1] = vg * uq[1]; ua[i * 4 + 2] = vb * uq[2]; ua[i * 4 + 3] = uq[3]; }
+        g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('uvcol', new THREE.BufferAttribute(ua, 4)); }
       g.applyMatrix4(o.matrixWorld); geos.push(g); }
     let merged = null; try { merged = mergeGeometries(geos); } catch (_) { merged = null; } geos.forEach(g => g.dispose());
     if (!merged) continue; merged.computeBoundingSphere();
@@ -9214,7 +9364,7 @@ var TUT_MOVES = [ // [card, when it first matters]
   ['gust', () => (story && story.ci >= 1) || FTUE.playT > 240],
   ['roll', () => tut.st.done || heat.lvl > 0],
   ['brake', () => tutSeen('roll') && FTUE.playT > 330]];
-function ftueMoveDue() { for (const [k, f] of TUT_MOVES) if (!tutSeen(k)) { if (f()) return k; return ''; } return ''; } // strictly in order
+function ftueMoveDue() { for (const [k, f] of TUT_MOVES) if (!(k === 'uv' ? !!tut.st.seen.uv : tutSeen(k))) { if (f()) return k; return ''; } return ''; } // v7z: the UV card shows once even for players who skipped/finished (tut.st.all) // strictly in order
 function ftueCoach(on = true) { const el = $('coach'), q = $('quest'); if (!el) return;
   if (on) { const r = q.getBoundingClientRect(); el.style.top = Math.round(r.bottom + 10) + 'px'; FTUE.coachT = 7; }
   el.classList.toggle('on', on); q.classList.toggle('coachRing', on); }
@@ -9235,6 +9385,394 @@ const v7r = { FTUE, TUT_MOVES, ftueMoveDue, ftueGap, ftueCoach, ECON, get econ()
 const v7q = { RES, RA, kroPR, setRes, resAdapt, netters, NET_SEEN, shadowMat, droneShMat, get lowMat() { return KRO_LOWMAT; }, LEVELS, get groundLayers() { return groundLayers; }, IS_PHONE, GFX_AUTO };
 const v7n = { CASH, cash, CLS_COST, get clsOwned() { return clsOwned; }, clsHas, unlockClass, setClass, ach, migrateCashToCoins, cage, cageKro, releaseCage, drawCashHud };
 window.__crowGame = { v7r, v7q, v7p, v7o, v7n, v7m, v7l, v7k, v7g, v7e, v7d, v7b, v7, v6d, v6c: { ...v6c, THREE, HILLS, hillAt: (x, z) => hillAt(x, z), groundAt, heal, questHeartReward, DIFF }, v6b: { ach, ACH_TRACKS, achAdvance, achHas, netBust, heist, heistRac, HEIST_SITES, startHeist, heistSave, heistActive, gust, GUST, startGust, trashCans, TREES, gdrops, spawnDrop, FP, onFootpath, parkProps, renderAch, showAch, banQ, stats: v6b.stats, knockPed, megaDur, saveAch, get dogfightOn() { return dogfight.on; }, pond, goose, gooseG, GZ, gooseHit, defeatGoose, respawnGoose, gustGoose, pigeons, flock, FLOCKS, scatterAt, fisher, FISH, crumbs, tossCrumbs, inLeash, crowCrown, syncCrown }, cameo: { state: cameo, gears, bot, skins, cstats, grantAllGears, resetCameo, talkToBot, closeDialog, applySkin, BOT_POS, TOWER, gearCar, get dialogOpen() { return dialogOpen; }, get skinCur() { return skinCur; }, circFx, CIRC_U, circParts }, colliders, colliderAt, groundAt, groundLayers, grassFx, skyDome, enemy: { dogfight, chaseMusic, startDogfight, endDogfight, hawkCrash, losBlocked, DF_DIFF, hitPed, movingCars, hawk, netters, hurt, heal, knockOut, respawn, resetEnemies, gameSet, ens, ko, setHawkWarn, get hp() { return crow.hp; } }, airFx, musStats, get mus() { return mus; }, get megaTime() { return megaTime; }, setMega(v) { megaTime = v; }, fxSet, get actx() { return actx; }, renderer, camera, scene, crow, peds, items, projectiles, input, dropBomb, restart, get score() { return score; }, get phonesHit() { return phonesHit; }, get paused() { return paused; }, get quest() { return quest; }, get carry() { return carry; }, NEST, movingCars, colliders, questProgress, newQuest, get qTarget() { return qTarget; }, air, streams, raccoons, get layout() { return layout; }, applyLayout, openMenu, closeMenu, menuPage, get menuOpen() { return menuOpen; }, get customizing() { return customizing; }, start() { $('start').style.display = 'none'; started = true; }, roll, ROLL, startRoll, flick, FLICK, flickCheck };
+// ================================================================ v7y: UV SIGHT (Bran: see the town the way birds do, in ultraviolet; find hidden spirits)
+// World recolor = per-material colour swap (originals cached, eased over 0.4 s, restored exactly when it ends). Static-batched chunks swap through a
+// baked per-vertex UV colour + one shared uniform, so the batches never dissolve. Kro (and every skin) keeps its own materials. All original designs.
+var UVW = null, UVK_U = { value: 0 };
+(() => {
+  const KEY = 'totallyACrow.uvsight.v1';
+  const sv = (() => { try { return Object.assign({ found: {}, perm: 0, uses: 0 }, JSON.parse(KroSave.getItem(KEY) || '{}')); } catch (_) { return { found: {}, perm: 0, uses: 0 }; } })();
+  if (!sv.found || typeof sv.found !== 'object') sv.found = {};
+  const save = () => { try { KroSave.setItem(KEY, JSON.stringify(sv)); } catch (_) {} };
+  const DEV = (() => { try { return new URLSearchParams(location.search).get('uvdev') === '1'; } catch (_) { return false; } })();
+  UVW = { k: 0, kv: 0, tgt: 0, on: false, max: 12, v: 12, fill: 30, minOn: 2, mats: new Map(), inst: [], tracked: [], lastT: performance.now(), dirty: false, scanT: 0, sv, save, DEV,
+    stats: { toggles: 0, collects: 0, mats: 0, inst: 0, ms: 0 } };
+  const _h = { h: 0, s: 0, l: 0 }, _c = new THREE.Color(), _e = new THREE.Color();
+  // ---- UV palette (one swap target per original colour + category)
+  function uvPal(c, cat, c1, e1) {
+    c.getHSL(_h); const h = _h.h, s = _h.s, l = _h.l;
+    if (!cat) cat = (h > 0.19 && h < 0.46 && s > 0.22 && l > 0.1) ? 'plant' : (h > 0.52 && h < 0.63 && s > 0.45 && l > 0.38) ? 'water' : (l > 0.62 && h > 0.07 && h < 0.17 && s > 0.6) ? 'glow' : 'build';
+    switch (cat) {
+      case 'ground': c1.setHSL(h > 0.19 && h < 0.46 && s > 0.2 ? 0.665 : 0.715, 0.5, 0.05 + 0.45 * l); e1.setHSL(0.7, 0.8, 0.012); break;
+      case 'plant': c1.setHSL(0.46 + 0.06 * Math.sin(h * 40), 0.78, 0.36 + 0.14 * l); e1.copy(c1).multiplyScalar(0.42); break;
+      case 'hill': c1.setHSL(0.7, 0.42, 0.15 + 0.12 * l); e1.setHSL(0.47, 0.8, 0.03); break;
+      case 'car': c1.setHSL((0.9 + 0.12 * Math.sin(h * 25)) % 1, 0.95, 0.6); e1.copy(c1).multiplyScalar(0.42); break;
+      case 'cop': c1.setHSL(0.51 + 0.04 * l, 1, 0.5 + 0.25 * l); e1.copy(c1).multiplyScalar(0.55); break;
+      case 'item': c1.setHSL(0.13, 1, 0.66); e1.setHSL(0.12, 1, 0.42); break;
+      case 'ped': c1.setHSL(0.8 + 0.05 * Math.sin(h * 30), 0.5, 0.48 + 0.3 * l); e1.copy(c1).multiplyScalar(0.16); break;
+      case 'water': c1.setHSL(0.65, 0.75, 0.12); e1.setHSL(0.55, 0.9, 0.04); break;
+      case 'line': c1.setHSL(0.5, 1, 0.72); e1.copy(c1).multiplyScalar(0.5); break;
+      case 'glow': c1.setHSL(0.86, 1, 0.68); e1.copy(c1).multiplyScalar(0.55); break;
+      default: c1.setHSL(0.69 + 0.06 * Math.sin(h * 12), 0.3 + 0.32 * s, 0.26 + 0.44 * l); e1.setHSL(0.72, 0.6, 0.012); }
+    return cat;
+  }
+  UVW.pal = uvPal;
+  const GROUND = new Set([matAsphalt, matGrass, matSidewalk, matCurb]);
+  function matCat(m) { if (GROUND.has(m)) return 'ground'; if (m === matLine) return 'line'; if (m === carMat) return 'car'; return ''; }
+  function flatOf(o) { if (o.userData.uvFlat !== undefined) return o.userData.uvFlat; let f = false;
+    try { const g = o.geometry; if (g && !o.isInstancedMesh) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld); f = b.max.y - b.min.y < 0.35 && b.max.y < 0.7 && Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 1.5; } } catch (_) {}
+    o.userData.uvFlat = f; return f; }
+  function excluded(o) { for (let x = o; x; x = x.parent) { if (x === crow.group || (x.userData && (x.userData.noUV)) || x === skyDome) return true; if (x.isScene) return false; } return false; }
+  function mark() {
+    const mk = (root, cat) => { if (root) root.traverse(o => { if (!o.userData.uvCat) o.userData.uvCat = cat; }); };
+    try { for (const it of items) mk(it.obj, 'item'); for (const c of cashItems) mk(c.g, 'item'); } catch (_) {}
+    try { for (const c of cops) mk(c.g, 'cop'); for (const c of copCars) mk(c.g, 'cop'); } catch (_) {}
+    try { for (const p of peds) mk(p.g, 'ped'); for (const r of raccoons) mk(r.g, 'ped'); mk(heistRac.g, 'ped'); } catch (_) {}
+    try { mk(gooseG && (gooseG.g || gooseG), 'ped'); } catch (_) {} try { mk(v6c.taggerG && v6c.taggerG.g, 'ped'); } catch (_) {}
+    for (const o of [sqSpirit, sqForm, sqBeacon]) if (o) o.userData.noUV = true;
+  }
+  function bigOf(o) { if (o.userData.uvBig !== undefined) return o.userData.uvBig; let f = false;
+    try { const g = o.geometry; if (g && !o.isInstancedMesh) { if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox.clone().applyMatrix4(o.matrixWorld); f = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 36; } } catch (_) {}
+    o.userData.uvBig = f; return f; }
+  function catOf(o, m) { const x = matCat(m) || o.userData.uvCat; if (x) return x; if (!m.color) return '';
+    _c.copy(m.color); _c.getHSL(_h); const water = _h.h > 0.52 && _h.h < 0.63 && _h.s > 0.45, green = _h.h > 0.19 && _h.h < 0.46 && _h.s > 0.22;
+    if (flatOf(o) && !water && !green) return 'ground'; if (green && bigOf(o)) return 'hill'; return ''; }
+  UVW.catOf = catOf;
+  function okMat(m, cat) { if (!m || !m.color || m.isShaderMaterial || m.isRawShaderMaterial || m.isPointsMaterial || m.isLineBasicMaterial) return false; if (m.userData.uvSkip || m.userData.noUV) return false;
+    if (m.blending === THREE.AdditiveBlending && cat !== 'item') return false; if (m.transparent && m.opacity < 0.5 && cat !== 'item') return false; return true; }
+  function addMat(o, m) {
+    if (UVW.mats.has(m)) return; const cat0 = catOf(o, m); if (!okMat(m, cat0)) return;
+    const inst = o.isInstancedMesh && o.instanceColor;
+    const r = { m, cat: cat0, c0: m.color.clone(), c1: new THREE.Color(), cs: m.color.clone(), e0: m.emissive ? m.emissive.clone() : null, e1: new THREE.Color(), es: m.emissive ? m.emissive.clone() : null, inst: !!inst };
+    if (inst) { const a = o.instanceColor.array; _c.setRGB(a[0], a[1], a[2]); r.cat = uvPal(_c, cat0, _e, r.e1); r.c1.copy(r.c0); if (r.cat !== 'plant' && r.cat !== 'car') r.e1.setRGB(0, 0, 0); }
+    else r.cat = uvPal(r.c0, cat0, r.c1, r.e1);
+    UVW.mats.set(m, r);
+  }
+  function addInst(o) {
+    if (!o.isInstancedMesh || !o.instanceColor || UVW.inst.some(x => x.im === o)) return; const a = o.instanceColor.array, a1 = new Float32Array(a.length), cat0 = catOf(o, o.material);
+    for (let i = 0; i < a.length; i += 3) { _c.setRGB(a[i], a[i + 1], a[i + 2]); uvPal(_c, cat0, _e, _c.clone()); a1[i] = _e.r; a1[i + 1] = _e.g; a1[i + 2] = _e.b; }
+    UVW.inst.push({ im: o, a0: new Float32Array(a), a1 });
+  }
+  function collect(full) {
+    const t0 = performance.now(); mark();
+    const visit = o => { if (!(o.isMesh || o.isSprite) || excluded(o)) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) addMat(o, m); if (o.isInstancedMesh) addInst(o); };
+    if (full) scene.traverse(visit); else { try { for (const it of items) it.obj.traverse(visit); for (const c of cashItems) c.g.traverse(visit); } catch (_) {} }
+    UVW.stats.collects++; UVW.stats.mats = UVW.mats.size; UVW.stats.inst = UVW.inst.length; UVW.stats.ms = Math.round((performance.now() - t0) * 10) / 10;
+  }
+  // sky, fog, lights: tracked colours (re-based when other code writes them, e.g. the day drift on the sun)
+  const SKYT = [[() => scene.background, 0x8a6ad6], [() => scene.fog && scene.fog.color, 0x8a6ad6], [() => skyDome.material.uniforms.uHor.value, 0x9a7ae0], [() => skyDome.material.uniforms.uMid.value, 0x5a36b4],
+    [() => skyDome.material.uniforms.uZen.value, 0x220e5e], [() => skyDome.material.uniforms.uSunCol.value, 0xe6c8ff], [() => hemi && hemi.color, 0xb4a2ff], [() => hemi && hemi.groundColor, 0x3a2a96], [() => sun.color, 0xcab4ff]];
+  function trackSky() { if (UVW.tracked.length) return; for (const [f, hex] of SKYT) { const c = f(); if (c) UVW.tracked.push({ c, c0: c.clone(), c1: new THREE.Color(hex), cs: c.clone() }); } }
+  function applyAll(k, force) {
+    for (const r of UVW.mats.values()) { const m = r.m; let d = force;
+      if (!m.color.equals(r.cs)) { r.c0.copy(m.color); if (!r.inst) uvPal(r.c0, r.cat, r.c1, r.e1); else r.c1.copy(r.c0); d = true; }
+      if (r.e0 && !m.emissive.equals(r.es)) { r.e0.copy(m.emissive); d = true; }
+      if (!d) continue; m.color.copy(r.c0).lerp(r.c1, k); r.cs.copy(m.color); if (r.e0) { m.emissive.copy(r.e0).lerp(r.e1, k); r.es.copy(m.emissive); } }
+    for (const t of UVW.tracked) { if (!t.c.equals(t.cs)) { t.c0.copy(t.c); force = true; } t.c.copy(t.c0).lerp(t.c1, k); t.cs.copy(t.c); }
+    if (force) for (const I of UVW.inst) { const a = I.im.instanceColor.array; for (let i = 0; i < a.length; i++) a[i] = I.a0[i] + (I.a1[i] - I.a0[i]) * k; I.im.instanceColor.needsUpdate = true; }
+    UVK_U.value = k;
+  }
+  function restore() { // exact originals back, then forget everything (nothing can leak into the next session)
+    for (const r of UVW.mats.values()) { if (!r.m.color.equals(r.cs)) r.c0.copy(r.m.color); if (r.e0 && !r.m.emissive.equals(r.es)) r.e0.copy(r.m.emissive); r.m.color.copy(r.c0); if (r.e0) r.m.emissive.copy(r.e0); }
+    for (const t of UVW.tracked) { if (!t.c.equals(t.cs)) t.c0.copy(t.c); t.c.copy(t.c0); }
+    for (const I of UVW.inst) { I.im.instanceColor.array.set(I.a0); I.im.instanceColor.needsUpdate = true; }
+    UVW.mats.clear(); UVW.inst.length = 0; UVW.tracked.length = 0; UVK_U.value = 0;
+  }
+  UVW.restore = restore; UVW.collect = collect;
+  // static-batch support: baked UV colour per vertex (rgb + glow) for merged chunks
+  window.uvSbColor = (o, m, out) => { const cat = catOf(o, m); const c1 = new THREE.Color(), e1 = new THREE.Color(); const c = cat || ''; const got = uvPal(UVW.mats.get(m) ? UVW.mats.get(m).c0 : m.color, c, c1, e1);
+    out[0] = c1.r; out[1] = c1.g; out[2] = c1.b; out[3] = got === 'plant' ? 0.5 : got === 'line' || got === 'glow' ? 0.45 : got === 'water' ? 0.15 : got === 'car' || got === 'cop' || got === 'item' ? 0.4 : 0; };
+  window.uvSbMat = m => { m.userData.uvSkip = true; const base = m.onBeforeCompile; m.onBeforeCompile = sh => { base(sh); sh.uniforms.uUvK = UVK_U;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 uvcol; uniform float uUvK; varying float vUvGlow;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_COLOR\n vColor.rgb = mix(vColor.rgb, uvcol.rgb, uUvK);\n#endif\n vUvGlow = uvcol.a * uUvK;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUvGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vUvGlow;'); };
+    const k = m.customProgramCacheKey; m.customProgramCacheKey = () => k() + '-uv'; };
+  window.uvSbBase = m => { const r = UVW && UVW.mats.get(m); return r ? r.c0 : m.color; };
+  window.uvSbBaseE = m => { const r = UVW && UVW.mats.get(m); return r && r.e0 ? r.e0 : m.emissive; };
+  // ================================================================ spirits (12; visible only in UV)
+  const SPG = new THREE.Group(); SPG.userData.noUV = true; SPG.userData.noBatch = true; scene.add(SPG);
+  const SG = new THREE.SphereGeometry(1, 12, 9), CG = new THREE.ConeGeometry(1, 1, 8), BEAM = new THREE.CylinderGeometry(0.35, 1.1, 46, 10, 1, true);
+  function smat(col) { return new THREE.MeshToonMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, transparent: true, opacity: 0.85, gradientMap: toonGrad, depthWrite: false }); }
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x241046, transparent: true, opacity: 0.95 });
+  const softTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.45)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // fades fully to zero at the edge: no square halos
+  // ---- v7z ghost pass: every spirit floats; no legs or feet. The lower body dissolves into a flowy, tapering wisp tail
+  // (one shared lathe geometry + one vertex-alpha material; sway/ripple in the vertex shader from a shared time uniform). +1 draw call per spirit.
+  const WISP_T = { value: 0 };
+  const WISP_G = (() => { const pts = [], N = 14; for (let i = 0; i <= N; i++) { const t = i / N, y = -t; const r = 0.3 * Math.pow(1 - t, 0.75) * (1 + 0.18 * Math.sin(t * 9)) + 0.004; pts.push(new THREE.Vector2(r, y)); }
+    const g = new THREE.LatheGeometry(pts, 12); const p = g.attributes.position, a = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) a[i] = Math.pow(THREE.MathUtils.clamp(1 + p.getY(i), 0, 1), 1.25); // 1 at the body, 0 at the tip
+    g.setAttribute('wfade', new THREE.BufferAttribute(a, 1)); return g; })();
+  const wispMat = col => { const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending, fog: true });
+    m.onBeforeCompile = sh => { sh.uniforms.uWispT = WISP_T;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float wfade; uniform float uWispT; varying float vWf;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vWf = wfade; float wd = 1.0 - wfade; float wa = atan(position.z, position.x);\n transformed.x += (sin(uWispT * 1.7 + wd * 5.0) * 0.16 + sin(uWispT * 0.9 + wd * 2.2 + 1.3) * 0.1) * wd;\n transformed.z += cos(uWispT * 1.3 + wd * 4.0 + 0.7) * 0.14 * wd;\n transformed.xz *= 1.0 + 0.16 * sin(wa * 3.0 + uWispT * 2.1 + wd * 6.0) * wd;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWf;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= vWf * (0.55 + 0.45 * vWf); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.35 * vWf);'); };
+    m.customProgramCacheKey = () => 'uv-wisp-v1'; return m; };
+  const WISP_CFG = { // top of the wisp (local), length, radius scale, tilt (x = lean back, z), back offset
+    deer: [0, 0.66, -0.02, 1.05, 1.0, 0.12], wolf: [0, 0.5, 0.0, 0.95, 1.1, 0.1], fox: [0, 0.34, 0.02, 0.7, 0.72, 0.1],
+    owl: [0, 0.26, 0.0, 0.7, 1.05, 0.08], turtle: [0, 0.12, 0.0, 0.6, 1.15, 0.08], cat: [0, 0.2, 0.0, 0.62, 0.8, 0.06],
+    hare: [0, 0.22, 0.02, 0.66, 0.8, 0.08], hedgehog: [0, 0.12, 0.04, 0.6, 0.95, 0.08], swan: [0, 0.18, 0.06, 0.62, 0.95, 0.1],
+    koi: [0, -0.02, 0.42, 0.8, 0.62, 1.25], moth: [0, -0.06, 0.2, 0.55, 0.42, 0.95], bat: [0, -0.14, 0.04, 0.6, 0.62, 0.35] };
+  const PUFF_CFG = { deer: [0.66, 1.0], wolf: [0.5, 1.1], fox: [0.34, 0.75], owl: [0.26, 1.0], turtle: [0.1, 1.1], cat: [0.2, 0.8], hare: [0.22, 0.8], hedgehog: [0.12, 0.95], swan: [0.16, 0.95] };
+  const TG = new THREE.CylinderGeometry(1, 0.72, 1, 6, 1, true); // antler tine: tapered tube, shared
+  function build(kind, col, col2) {
+    const g = new THREE.Group(), m = smat(col), m2 = smat(col2 || new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.55).getHex()), parts = {};
+    const S = (x, y, z, sx, sy, sz, mat = m, par = g) => { const o = new THREE.Mesh(SG, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); par.add(o); return o; };
+    const C = (x, y, z, r, h, rx = 0, ry = 0, rz = 0, mat = m, par = g) => { const o = new THREE.Mesh(CG, mat); o.position.set(x, y, z); o.scale.set(r, h, r); o.rotation.set(rx, ry, rz); par.add(o); return o; };
+    const eyes = (y, z, dx = 0.09, r = 0.04, par = g) => { for (const s of [-1, 1]) { const e = new THREE.Mesh(SG, eyeM); e.position.set(s * dx, y, z); e.scale.setScalar(r); par.add(e); } };
+    if (kind === 'deer') { // ghost buck: slender body, short neck, big friendly eyes, glowing 10-point antlers (5 tines each)
+      S(0, 0.86, 0.04, 0.24, 0.25, 0.42); S(0, 0.86, -0.24, 0.2, 0.25, 0.2); // body + chest
+      S(0, 1.1, -0.33, 0.11, 0.2, 0.12); // short neck
+      const hd = new THREE.Group(); hd.position.set(0, 1.3, -0.42); g.add(hd); parts.head = hd;
+      S(0, 0, 0, 0.15, 0.15, 0.19, m, hd); S(0, -0.06, -0.2, 0.075, 0.065, 0.15, m2, hd); S(0, -0.05, -0.35, 0.035, 0.028, 0.022, eyeM, hd); eyes(0.03, -0.15, 0.1, 0.038, hd);
+      for (const sd of [-1, 1]) { const ear = S(sd * 0.17, 0.1, 0.0, 0.12, 0.05, 0.035, m, hd); ear.rotation.z = sd * 0.35; ear.rotation.y = sd * -0.3;
+        const earIn = S(sd * 0.175, 0.1, -0.012, 0.07, 0.026, 0.02, m2, hd); earIn.rotation.copy(ear.rotation); }
+      // 10-point buck antlers: each main beam sweeps out, back and up; 5 tines each (brow, bez, trez, and the two tips of the top fork), glowing
+      const am = m2.clone(); am.emissiveIntensity = 1.0; am.opacity = 0.95; parts.antlerMat = am;
+      const UP = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
+      const bone = (par, a, b, r0, r1) => { _a.set(...a); _b.set(...b); _d.subVectors(_b, _a); const L = _d.length(); const t = new THREE.Mesh(TG, am);
+        t.scale.set(r0, L, r0); t.quaternion.setFromUnitVectors(UP, _d.normalize()); t.position.copy(_a).addScaledVector(_d, L / 2); par.add(t); return t; };
+      for (const sd of [-1, 1]) { const A = new THREE.Group(); A.position.set(sd * 0.06, 0.12, 0.04); hd.add(A);
+        const P = [[0, 0, 0], [sd * 0.07, 0.13, 0.05], [sd * 0.17, 0.25, 0.1], [sd * 0.26, 0.37, 0.11], [sd * 0.31, 0.5, 0.06]];
+        for (let k = 0; k < 4; k++) bone(A, P[k], P[k + 1], 0.034 - k * 0.005, 0);
+        bone(A, P[1], [sd * 0.1, 0.25, -0.15], 0.022);    // 1 brow tine (forward)
+        bone(A, P[2], [sd * 0.21, 0.41, -0.08], 0.021);   // 2 bez tine
+        bone(A, P[3], [sd * 0.31, 0.54, -0.03], 0.019);   // 3 trez tine
+        bone(A, P[4], [sd * 0.33, 0.7, -0.04], 0.017);    // 4 top fork, front tip
+        bone(A, P[4], [sd * 0.27, 0.66, 0.17], 0.017); }  // 5 top fork, back tip
+      S(0, 0.98, 0.44, 0.06, 0.07, 0.05, m2); // little tail
+    } else if (kind === 'wolf') { // round pup-like wolf, periwinkle, big fluffy curl tail, cheek tufts (no markings)
+      S(0, 0.62, 0, 0.33, 0.31, 0.46); S(0, 0.56, -0.08, 0.26, 0.24, 0.3, m2);
+      const hd = new THREE.Group(); hd.position.set(0, 0.95, -0.42); g.add(hd); parts.head = hd;
+      S(0, 0, 0, 0.26, 0.24, 0.25, m, hd); S(0, -0.06, -0.22, 0.12, 0.1, 0.14, m2, hd); S(0, -0.02, -0.36, 0.04, 0.035, 0.03, eyeM, hd); eyes(0.06, -0.2, 0.11, 0.045, hd);
+      for (const s of [-1, 1]) { C(s * 0.14, 0.27, 0.02, 0.09, 0.22, 0, 0, s * -0.25, m, hd); S(s * 0.22, -0.08, -0.03, 0.09, 0.08, 0.09, m2, hd); }
+      const t = new THREE.Group(); t.position.set(0, 0.75, 0.42); g.add(t); parts.tail = t; for (let i = 0; i < 5; i++) { const u = i / 4; S(0, u * 0.42, 0.1 + Math.sin(u * 2.4) * 0.22, 0.14 + 0.05 * Math.sin(u * 3), 0.14 + 0.05 * Math.sin(u * 3), 0.14, i === 4 ? m2 : m, t); }
+    } else if (kind === 'fox') {
+      S(0, 0.4, 0, 0.2, 0.19, 0.3); S(0, 0.38, -0.05, 0.15, 0.14, 0.2, m2);
+      const hd = new THREE.Group(); hd.position.set(0, 0.62, -0.28); g.add(hd); parts.head = hd; S(0, 0, 0, 0.18, 0.16, 0.17, m, hd); C(0, -0.03, -0.2, 0.08, 0.2, -Math.PI / 2, 0, 0, m2, hd); eyes(0.04, -0.13, 0.08, 0.03, hd);
+      for (const s of [-1, 1]) C(s * 0.1, 0.18, 0, 0.07, 0.18, 0, 0, s * -0.2, m, hd);
+      const t = new THREE.Group(); t.position.set(0, 0.48, 0.3); g.add(t); parts.tail = t; S(0, 0.08, 0.15, 0.12, 0.12, 0.22, m, t); S(0, 0.14, 0.34, 0.08, 0.08, 0.08, m2, t);
+    } else if (kind === 'owl') {
+      S(0, 0.55, 0, 0.36, 0.42, 0.34); S(0, 0.48, -0.2, 0.24, 0.28, 0.16, m2); for (const s of [-1, 1]) { const e = S(s * 0.14, 0.72, -0.27, 0.12, 0.12, 0.05, m2); eyes(0.72, -0.31, 0.14, 0.055); C(s * 0.2, 0.98, 0, 0.07, 0.2, 0, 0, s * -0.35); S(s * 0.34, 0.5, 0.02, 0.1, 0.26, 0.2); }
+      C(0, 0.6, -0.33, 0.04, 0.1, Math.PI, 0, 0, m2); parts.head = null;
+    } else if (kind === 'turtle') {
+      S(0, 0.22, 0, 0.42, 0.24, 0.48); S(0, 0.27, 0, 0.3, 0.22, 0.34, m2); const hd = new THREE.Group(); hd.position.set(0, 0.22, -0.55); g.add(hd); parts.head = hd; S(0, 0, 0, 0.14, 0.12, 0.15, m2, hd); eyes(0.04, -0.11, 0.07, 0.03, hd);
+      
+    } else if (kind === 'koi') {
+      S(0, 0, 0, 0.18, 0.16, 0.48); S(0, 0.02, -0.1, 0.12, 0.1, 0.28, m2); eyes(0.06, -0.38, 0.1, 0.03); const t = new THREE.Group(); t.position.set(0, 0, 0.45); g.add(t); parts.tail = t;
+      C(0, 0, 0.16, 0.2, 0.3, Math.PI / 2, 0, 0, m2, t); C(0, 0.16, 0, 0.06, 0.2, -0.4, 0, 0, m2);
+    } else if (kind === 'swan') {
+      S(0, 0.32, 0, 0.3, 0.24, 0.46); for (let i = 0; i < 5; i++) { const u = i / 4; S(0, 0.45 + u * 0.55, -0.32 - Math.sin(u * 2.6) * 0.16, 0.07, 0.07, 0.07); } const hd = new THREE.Group(); hd.position.set(0, 1.05, -0.34); g.add(hd); parts.head = hd;
+      S(0, 0, 0, 0.12, 0.11, 0.13, m, hd); C(0, -0.02, -0.16, 0.045, 0.14, -Math.PI / 2, 0, 0, m2, hd); eyes(0.03, -0.08, 0.08, 0.025, hd); for (const s of [-1, 1]) S(s * 0.2, 0.42, 0.06, 0.1, 0.16, 0.36, m2);
+    } else if (kind === 'cat') { // sitting loaf cat
+      S(0, 0.35, 0, 0.24, 0.32, 0.24); S(0, 0.3, -0.12, 0.16, 0.22, 0.14, m2); const hd = new THREE.Group(); hd.position.set(0, 0.8, -0.04); g.add(hd); parts.head = hd;
+      S(0, 0, 0, 0.21, 0.18, 0.19, m, hd); eyes(0.03, -0.17, 0.08, 0.035, hd); for (const s of [-1, 1]) { C(s * 0.12, 0.19, 0, 0.07, 0.15, 0, 0, s * -0.3, m, hd); S(s * 0.08, -0.06, -0.16, 0.05, 0.04, 0.03, m2, hd); }
+      const t = new THREE.Group(); t.position.set(0.18, 0.12, 0.16); g.add(t); parts.tail = t; for (let i = 0; i < 5; i++) { const u = i / 4; S(Math.sin(u * 2.2) * 0.22, u * 0.4, 0.06, 0.06, 0.06, 0.06, i === 4 ? m2 : m, t); }
+    } else if (kind === 'moth') {
+      S(0, 0, 0, 0.09, 0.09, 0.26); S(0, 0.02, -0.26, 0.1, 0.1, 0.1, m2); eyes(0.04, -0.33, 0.06, 0.025); for (const s of [-1, 1]) C(s * 0.05, 0.14, -0.3, 0.015, 0.16, 0.3, 0, s * -0.4, m2);
+      parts.wings = []; for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.05, 0.03, -0.05); g.add(w); S(s * 0.3, 0, -0.08, 0.3, 0.025, 0.22, m2, w); S(s * 0.24, 0, 0.18, 0.2, 0.025, 0.15, m, w); w.userData.s = s; parts.wings.push(w); }
+    } else if (kind === 'hare') {
+      S(0, 0.35, 0.02, 0.24, 0.24, 0.3); S(0, 0.6, -0.22, 0.16, 0.15, 0.16); eyes(0.64, -0.36, 0.08, 0.03); S(0, 0.56, -0.37, 0.05, 0.04, 0.04, m2); for (const s of [-1, 1]) { S(s * 0.07, 0.95, -0.18, 0.05, 0.24, 0.035, m); S(s * 0.07, 0.95, -0.2, 0.025, 0.18, 0.01, m2); S(s * 0.18, 0.3, -0.1, 0.07, 0.05, 0.1, m2); }
+      S(0, 0.42, 0.33, 0.09, 0.09, 0.09, m2); parts.head = null;
+    } else if (kind === 'bat') {
+      S(0, 0, 0, 0.2, 0.19, 0.18); S(0, 0.04, -0.12, 0.13, 0.11, 0.08, m2); eyes(0.06, -0.19, 0.07, 0.03); for (const s of [-1, 1]) C(s * 0.1, 0.22, 0, 0.06, 0.16, 0, 0, s * -0.3);
+      parts.wings = []; for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.15, 0.02, 0); g.add(w); C(s * 0.32, 0, 0, 0.18, 0.5, 0, 0, s * Math.PI / 2, m, w).scale.set(0.2, 0.5, 0.05); S(s * 0.5, 0.02, 0.05, 0.08, 0.03, 0.12, m2, w); w.userData.s = s; parts.wings.push(w); }
+    } else if (kind === 'hedgehog') {
+      S(0, 0.25, 0, 0.3, 0.24, 0.36); S(0, 0.2, -0.3, 0.14, 0.12, 0.14, m2); eyes(0.25, -0.4, 0.07, 0.03); S(0, 0.2, -0.45, 0.04, 0.035, 0.035, eyeM);
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, yy = 0.33 + 0.12 * Math.cos(i * 1.7); C(Math.cos(a) * 0.22, yy, Math.sin(a) * 0.24 + 0.06, 0.06, 0.2, Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9, m2); }
+    }
+    { const W = WISP_CFG[kind] || [0, 0.2, 0, 0.6, 0.9, 0.1]; const wm = wispMat(col), wg = new THREE.Group();
+      const w1 = new THREE.Mesh(WISP_G, wm); wg.add(w1);
+      const w2 = new THREE.Mesh(WISP_G, wm); w2.scale.set(0.62, 0.8, 0.62); w2.rotation.y = 0.5; wg.add(w2); // inner, brighter core layer
+      wg.position.set(W[0], W[1], W[2]); wg.scale.set(W[4], W[3], W[4]); wg.rotation.x = W[5]; g.add(wg); parts.wisp = wg; parts.wispMat = wm;
+      const pc = PUFF_CFG[kind]; if (pc) { const pf = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
+        pf.scale.set(pc[1] * 1.5, pc[1] * 0.9, 1); pf.position.set(0, pc[0] - 0.08, 0); g.add(pf); parts.puff = pf; } }
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: col, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(3); sp.position.y = 0.6; g.add(sp);
+    const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); star.scale.setScalar(0.55); g.add(star); // the floating "wisp" every spirit carries: our signature
+    g.traverse(o => { o.userData.noBatch = true; o.renderOrder = 3; }); if (parts.wisp) parts.wisp.traverse(o => { o.renderOrder = 2; }); return { g, mats: parts.antlerMat ? [m, m2, parts.antlerMat] : [m, m2], glow: sp, star, parts };
+  }
+  const near = (x, z) => { for (let r = 0; r < 40; r += 2) for (let a = 0; a < 6.28; a += 0.6) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!colliderAt(px, pz) && !inPond(px, pz) && Math.abs(px) < WORLD - 8 && Math.abs(pz) < WORLD - 8) return [px, pz]; } return [x, z]; };
+  // id, name, kind, colours, scale, where, reward + line. 'cond' = needs a boss beaten (cheap hooks into existing saves)
+  const DEFS = [
+    { id: 'deer', name: 'Spirit Deer', kind: 'deer', c: 0x8ff7d8, c2: 0xe8fff6, s: 2.2, at: () => near(-250, -160), how: 'leads you to a hidden stash' },
+    { id: 'wolf', name: 'Spirit Wolf', kind: 'wolf', c: 0x7cb8ff, c2: 0xd6ecff, s: 2.3, at: () => [BRIDGE.x, BRIDGE.z], y: () => BRIDGE.y + 0.15, how: '15 s of Heat immunity' },
+    { id: 'owl', name: 'Night Owl', kind: 'owl', c: 0xc9a2ff, c2: 0xf2e6ff, s: 1.8, at: () => [TOWER.x + 3.2, TOWER.z + 1.5], y: () => TOWER.top + 0.1, how: 'reveals UV trails to other spirits' },
+    { id: 'fox', name: 'Alley Fox', kind: 'fox', c: 0xffb27a, c2: 0xfff0e2, s: 2.2, at: () => near(NEST.x + 30, NEST.z + 20), how: '+30 coins' },
+    { id: 'turtle', name: 'Pond Turtle', kind: 'turtle', c: 0x7dffb6, c2: 0xd8ffe8, s: 2.2, at: () => near(WILD_POND.x - WILD_POND.rx - 3, WILD_POND.z + 2), how: 'heals a heart' },
+    { id: 'koi', name: 'Glow Koi', kind: 'koi', c: 0xff9fca, c2: 0xffe2f0, s: 2.4, at: () => [POND.x + 8, POND.z - 4], y: () => 0.35, swim: 9, how: 'refills UV + 20 coins' },
+    { id: 'cat', name: 'Porch Cat', kind: 'cat', c: 0xfff09a, c2: 0xfffbe0, s: 2.2, at: () => near(GMA.x - 6, GMA.z - 6), how: '+25 coins' },
+    { id: 'hare', name: 'Oak Hare', kind: 'hare', c: 0xc2ffa6, c2: 0xf0ffe6, s: 2.2, at: () => near(OAK.x + 7, OAK.z + 6), how: '+1,000 XP' },
+    { id: 'bat', name: 'Dusk Bat', kind: 'bat', c: 0xff8af2, c2: 0xffd6fb, s: 2.4, at: () => [HAWK_TERR.x + 10, HAWK_TERR.z - 10], y: (x, z) => groundAt(x, z) + 11, float: 1, how: '+30 coins' },
+    { id: 'hedgehog', name: 'Hedge Spirit', kind: 'hedgehog', c: 0xffc46e, c2: 0xfff0d6, s: 2.2, at: () => near(FOUNT.x + 8, FOUNT.z - 8), how: '+20 coins, +600 XP' },
+    { id: 'swan', name: 'Moon Swan', kind: 'swan', c: 0xd6f2ff, c2: 0xffffff, s: 2.3, at: () => [POND.x - 14, POND.z + 8], y: () => 0.3, swim: 7, cond: () => ach.geese > 0, condTxt: 'after Baron Bellowbeak is beaten', how: '+50 coins' },
+    { id: 'moth', name: 'Mural Moth', kind: 'moth', c: 0xffcf9a, c2: 0xfff4e4, s: 2.6, at: () => [299.7 + 4, 58], y: () => 4.2, float: 1, cond: () => ach.tags > 0, condTxt: 'after Rattlecan Rudy is stopped', how: 'reveals UV trails + 1,000 XP' },
+  ];
+  const SP = DEFS.map(D => { const b = build(D.kind, D.c, D.c2); const [x, z] = D.at(); const y = D.y ? D.y(x, z) : groundAt(x, z);
+    b.g.scale.setScalar(D.s); b.g.position.set(x, y, z); b.g.rotation.y = Math.random() * 6.28; b.g.visible = false; SPG.add(b.g);
+    const beam = new THREE.Mesh(BEAM, new THREE.MeshBasicMaterial({ color: D.c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    beam.position.set(x, y + 23, z); beam.visible = false; beam.userData.noBatch = true; SPG.add(beam);
+    return { ...D, ...b, x, y, z, beam, ph: Math.random() * 6, fade: 0, st: sv.found[D.id] ? 'found' : 'idle' }; });
+  UVW.SP = SP;
+  const avail = s => s.st !== 'found' && (!s.cond || s.cond());
+  const foundN = () => SP.filter(s => sv.found[s.id]).length;
+  UVW.foundN = foundN;
+  // deer stash + hoof prints, trail dots (pooled sprites; UV only)
+  const spark = (col, sc) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: col, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(sc); s.visible = false; s.userData.noBatch = true; SPG.add(s); return s; };
+  const PRINTS = Array.from({ length: 36 }, () => ({ s: spark(0x8ff7d8, 1.7), t: 0 })); for (const P of PRINTS) P.s.material.map = softTex; let printI = 0; // v7z: wisp puffs instead of hoof prints
+  const TRAIL = Array.from({ length: 18 }, () => spark(0xd8b8ff, 1.3));
+  const BURST = Array.from({ length: 24 }, () => ({ s: spark(0xffffff, 1), t: 0, v: new THREE.Vector3() }));
+  const stashP = (() => { const [x, z] = near(OAK.x - 10, OAK.z - 12); return new THREE.Vector3(x, groundAt(x, z), z); })();
+  const stash = new THREE.Group(); stash.userData.noUV = true; stash.userData.noBatch = true; { const m = smat(0xffe59a), m2 = smat(0x8ff7d8);
+    const nest = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.18, 8, 16), m2); nest.rotation.x = Math.PI / 2; nest.position.y = 0.2; stash.add(nest);
+    for (const [x, z, s] of [[0, 0, 0.22], [0.2, 0.12, 0.16], [-0.18, 0.1, 0.18], [0.05, -0.2, 0.15]]) { const o = new THREE.Mesh(SG, m); o.position.set(x, 0.3 + s * 0.6, z); o.scale.setScalar(s); stash.add(o); }
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffe59a, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(4); gl.position.y = 0.6; stash.add(gl);
+    stash.userData.mats = [m, m2, gl.material]; stash.traverse(o => { o.renderOrder = 3; }); }
+  stash.scale.setScalar(1.8); stash.position.copy(stashP); stash.visible = false; SPG.add(stash);
+  const deer = SP.find(s => s.id === 'deer'), wolf = SP.find(s => s.id === 'wolf');
+  UVW.deer = deer; UVW.wolf = wolf; UVW.stash = stash; UVW.stashP = stashP;
+  UVW.wolfT = 0; UVW.trailT = 0; UVW.msgT = 0;
+  function burst(p, col) { let n = 0; for (const b of BURST) { if (b.t > 0) continue; b.t = 0.9; b.s.material.color.set(col); b.s.position.copy(p); b.v.set(rand(-1, 1), rand(0.4, 1.6), rand(-1, 1)).multiplyScalar(5); b.s.visible = true; if (++n >= 14) break; } }
+  function reward(s) {
+    const P = s.g.position.clone().add(new THREE.Vector3(0, 2, 0)); let txt = '';
+    const coins = n => { ach.coins += n; saveAch(); txt += ` +${n} 🪙`; }, xp = n => { lvlGain(n); txt += ` +${n.toLocaleString()} XP`; };
+    switch (s.id) {
+      case 'wolf': UVW.wolfT = 15; xp(800); showMsg('🐺 Spirit Wolf: Moon Guard! No Heat for 15 s', 2.6, true); break;
+      case 'owl': UVW.trailT = 40; xp(800); showMsg('🦉 Night Owl: follow the UV trail to more spirits!', 2.6, true); break;
+      case 'moth': UVW.trailT = 40; xp(1000); showMsg('🦋 Mural Moth: UV trails lit up!', 2.4, true); break;
+      case 'fox': coins(30); break; case 'cat': coins(25); xp(500); break; case 'bat': coins(30); break; case 'swan': coins(50); break;
+      case 'turtle': heal(1); xp(500); txt += ' ❤'; break; case 'koi': UVW.v = UVW.max; coins(20); txt += ' · UV full'; break;
+      case 'hare': xp(1000); break; case 'hedgehog': coins(20); xp(600); break;
+      case 'deer': coins(60); xp(1500); showMsg('🦌 The Spirit Deer’s hidden stash!', 2.4, true); break; }
+    popup(`${s.name}!${txt}`, P, 'gold');
+  }
+  function collectSpirit(s) {
+    if (sv.found[s.id]) return; sv.found[s.id] = Date.now(); s.st = 'found'; s.fade = 1; save(); reward(s); burst(s.g.position.clone().add(new THREE.Vector3(0, 1, 0)), s.c);
+    try { sfx.chime(); haptic && haptic('success'); } catch (_) {}
+    UVW.msgT = 4; const n = foundN(); if (n === SP.length) bigBanner('👻 All 12 spirits found!', 'The town has no secrets left from you', '#c58cff', 'ach'); else if (!['wolf', 'owl', 'moth', 'deer'].includes(s.id)) showMsg(`✨ ${s.name} found · ${n}/${SP.length} spirits`, 2.2, true);
+    uvGleamCheck(); syncHud(true);
+  }
+  const HOVER = { deer: 0.75, wolf: 0.7, fox: 0.55, owl: 0.25, turtle: 0.5, cat: 0.55, hare: 0.55, hedgehog: 0.5, swan: 0.45, koi: 0.55, moth: 0, bat: 0 };
+  // deer: touch it and it trots ahead to the stash (waits for Kro), leaving glowing hoof prints
+  const D2 = { lead: false, at: false, p: new THREE.Vector3(), drop: 0 }; UVW.D2 = D2;
+  function deerTick(dt, kv) {
+    if (deer.st === 'found') { stash.visible = false; return; }
+    const g = deer.g; if (!D2.lead) return;
+    const tgt = stashP, dx = tgt.x - g.position.x, dz = tgt.z - g.position.z, d = Math.hypot(dx, dz), kd = Math.hypot(crow.pos.x - g.position.x, crow.pos.z - g.position.z);
+    stash.visible = kv > 0.02; for (const m of stash.userData.mats) m.opacity = (m.isSpriteMaterial ? 0.7 : 0.88) * kv; stash.rotation.y += dt * 0.6;
+    if (d > 2.5) { const go = kd < 26 && kv > 0.5; const sp = go ? 8 : 0; if (go) { g.position.x += dx / d * sp * dt; g.position.z += dz / d * sp * dt; g.rotation.y = Math.atan2(-dx, -dz); D2.drop -= sp * dt; }
+      else if (kd > 0.1) g.rotation.y = Math.atan2(-(crow.pos.x - g.position.x), -(crow.pos.z - g.position.z));
+      g.position.y = groundAt(g.position.x, g.position.z) + HOVER.deer + 0.12 * Math.sin(performance.now() / 420);
+      if (D2.drop <= 0) { D2.drop = 2.4; const P = PRINTS[printI++ % PRINTS.length]; P.t = 28; P.s.position.set(g.position.x, g.position.y + 0.25, g.position.z + 0.6); P.s.visible = true; } }
+    else if (!D2.at) { D2.at = true; showMsg('🦌 The deer stopped by the old oak… land by the glowing stash!', 2.6, true); }
+    const sd = Math.hypot(crow.pos.x - stashP.x, crow.pos.z - stashP.z), sy = crow.pos.y - stashP.y;
+    if (D2.at && kv > 0.5 && sd < 5.5 && sy < 6) { collectSpirit(deer); stash.visible = false; }
+  }
+  function touch(s) { const P = s.g.position, dx = crow.pos.x - P.x, dz = crow.pos.z - P.z, dh = Math.hypot(dx, dz), dy = crow.pos.y - P.y;
+    const fly = dh < 2.6 * s.s / 2.2 + 2 && dy > -1.5 && dy < 3.5 + s.s, land = (crow.legT || 0) > 0.5 && dh < 7 && Math.abs(dy) < 3.5; return fly || land; }
+  // ---- orbiting spirits (Violet Gleam + UV): small copies of the found ones circle Kro
+  const ORB = new THREE.Group(); ORB.userData.noUV = true; scene.add(ORB); const orbs = {}; UVW.ORB = ORB;
+  function orbTick(dt, kv, t) { const show = skinCur === 'uvgleam' && kv > 0.02 && started && !sqr.on; ORB.visible = show; if (!show) return;
+    ORB.position.copy(crow.pos); const list = SP.filter(s => sv.found[s.id]); let i = 0;
+    for (const s of list) { let o = orbs[s.id]; if (!o) { o = build(s.kind, s.c, s.c2); o.g.scale.setScalar(0.5); ORB.add(o.g); orbs[s.id] = o; }
+      const a = t * 0.9 + (i / Math.max(1, list.length)) * Math.PI * 2, r = 3.4 + 0.4 * Math.sin(t * 1.3 + i);
+      o.g.position.set(Math.cos(a) * r, 0.6 + 0.5 * Math.sin(t * 2 + i * 1.7), Math.sin(a) * r); o.g.rotation.y = -a; for (const m of o.mats) m.opacity = 0.8 * kv; o.glow.material.opacity = 0.45 * kv; o.star.material.opacity = 0.8 * kv; if (o.parts.wispMat) o.parts.wispMat.opacity = 0.7 * kv; if (o.parts.puff) o.parts.puff.material.opacity = 0.4 * kv; i++; }
+    for (const id in orbs) orbs[id].g.visible = !!sv.found[id]; }
+  // ---- HUD + button
+  const btn = $('btnUV'), hud = $('uvHud');
+  let hudKey = '';
+  function syncHud(force) {
+    const perm = uvPermOK(), on = UVW.tgt > 0;
+    btn.style.setProperty('--cd', perm ? '0' : (1 - UVW.v / UVW.max).toFixed(3)); btn.classList.toggle('on', on); btn.classList.toggle('perm', perm); btn.classList.toggle('low', !perm && UVW.v < UVW.minOn && !on);
+    const show = on || UVW.msgT > 0 || UVW.wolfT > 0; const k = [show, foundN(), Math.ceil(UVW.wolfT), Math.ceil(UVW.trailT), perm, on].join();
+    if (!force && k === hudKey) return; hudKey = k;
+    hud.classList.toggle('show', show && started);
+    hud.innerHTML = `<b>👻 ${foundN()}/${SP.length}</b><span>spirits</span>` + (UVW.wolfT > 0 ? `<i>🐺 No Heat ${Math.ceil(UVW.wolfT)}s</i>` : '') + (UVW.trailT > 0 && on ? `<i>✨ trail ${Math.ceil(UVW.trailT)}s</i>` : '') + (perm && on ? '<i>💜 always on</i>' : '');
+  }
+  function uvPermOK() { return skinCur === 'uvgleam' && skins.unlocked.includes('uvgleam'); }
+  function setOn(on, quiet) {
+    if (on === (UVW.tgt > 0)) return;
+    if (on) { if (!started || sqr.on) return; if (!uvPermOK() && UVW.v < UVW.minOn) { if (!quiet) showMsg('👁 UV Sight is recharging…', 1.4); return; }
+      collect(true); trackSky(); UVW.tgt = 1; UVW.on = true; sv.uses++; if (uvPermOK()) { sv.perm = 1; } save(); try { sfx.chime && sfx.chime(); } catch (_) {} }
+    else { UVW.tgt = 0; if (uvPermOK()) { sv.perm = 0; save(); } }
+    UVW.stats.toggles++; syncHud(true);
+  }
+  UVW.setOn = setOn; UVW.toggle = () => setOn(!(UVW.tgt > 0));
+  holdBtn(btn, () => { UVW.toggle(); });
+  window.addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'u' || e.repeat || menuOpen || customizing || tut.open) return; UVW.toggle(); });
+  // ---- per-frame (called from renderInk after the sun/day update so tracked colours re-base correctly)
+  window.uvFrame = function () {
+    WISP_T.value = performance.now() / 1000;
+    const now = performance.now(), rawDt = (now - UVW.lastT) / 1000, rdt = Math.min(0.05, rawDt), kdt = Math.min(0.2, rawDt); UVW.lastT = now; const t = now / 1000;
+    const play = started && !paused, dt = play ? rdt : 0;
+    if (UVW.tgt > 0 && (sqr.on || ko.on || (cage && cage.on) || !started)) setOn(false, true);
+    if (play) { if (UVW.tgt > 0 && !uvPermOK()) { UVW.v -= dt; if (UVW.v <= 0) { UVW.v = 0; setOn(false, true); showMsg('👁 UV Sight faded. It recharges by itself.', 1.8); } }
+      else if (UVW.tgt === 0) UVW.v = Math.min(UVW.max, UVW.v + dt * UVW.max / UVW.fill);
+      if (UVW.wolfT > 0) UVW.wolfT = Math.max(0, UVW.wolfT - dt); if (UVW.trailT > 0 && UVW.tgt > 0) UVW.trailT = Math.max(0, UVW.trailT - dt); if (UVW.msgT > 0) UVW.msgT -= dt; }
+    if (uvPermOK() && sv.perm && UVW.tgt === 0 && started && !sqr.on && !ko.on && !(cage && cage.on)) setOn(true, true);
+    // transition (0.4 s, eased)
+    const k0 = UVW.k; if (UVW.k !== UVW.tgt) { UVW.k = UVW.tgt > UVW.k ? Math.min(1, UVW.k + kdt / 0.4) : Math.max(0, UVW.k - kdt / 0.4); }
+    const kv = UVW.k * UVW.k * (3 - 2 * UVW.k); UVW.kv = kv;
+    if (UVW.mats.size || UVW.tracked.length || UVW.inst.length) {
+      if (UVW.tgt > 0) { UVW.scanT -= rdt; if (UVW.scanT <= 0) { UVW.scanT = 1; collect(false); applyAll(kv, true); } }
+      applyAll(kv, UVW.k !== k0);
+      if (UVW.k === 0 && UVW.tgt === 0) { restore(); UVW.on = false; }
+    }
+    if (UVS && UVS.U.uUvBlaze) UVS.U.uUvBlaze.value = kv;
+    // spirits
+    SPG.visible = kv > 0.01;
+    if (SPG.visible) {
+      for (const s of SP) { const show = (s.st !== 'found' || s.fade > 0) && (!s.cond || s.cond() || s.st === 'found'); const dc = Math.hypot(s.g.position.x - camera.position.x, s.g.position.z - camera.position.z);
+        s.g.visible = show && dc < 190; s.beam.visible = s.st !== 'found' && show && dc < 260;
+        if (s.st === 'found' && s.fade > 0) { s.fade = Math.max(0, s.fade - rdt * 1.6); s.g.scale.setScalar(s.s * (1 + (1 - s.fade) * 0.6)); s.g.position.y += rdt * 3; }
+        const a = (s.st === 'found' ? s.fade : 1) * kv; for (const m of s.mats) m.opacity = 0.84 * a; s.glow.material.opacity = 0.5 * a; s.star.material.opacity = 0.9 * a;
+        if (s.parts.wispMat) s.parts.wispMat.opacity = 0.7 * a;
+        s.beam.material.opacity = 0.16 * kv * (0.7 + 0.3 * Math.sin(t * 2 + s.ph)) * clamp((dc - 14) / 30, 0, 1); // beams guide from afar, fade out up close
+        if (!s.g.visible || s.st === 'found') continue;
+        const bob = Math.sin(t * 2 + s.ph); s.star.position.set(0, (s.kind === 'koi' ? 0.5 : 1.6) + 0.12 * bob, 0);
+        if (s.swim) { const a2 = t * 0.35 + s.ph; s.g.position.x = s.x + Math.cos(a2) * s.swim; s.g.position.z = s.z + Math.sin(a2) * s.swim * 0.7; s.g.rotation.y = -a2 + Math.PI; s.g.position.y = s.y + 0.05 * bob; }
+        else if (!(s === deer && D2.lead)) s.g.position.y = s.y + (HOVER[s.id] || 0) + (s.float ? 0.4 : 0.12) * bob; // v7z: every spirit floats
+        if (s.parts.tail) s.parts.tail.rotation.y = 0.4 * Math.sin(t * 3 + s.ph);
+        if (s.parts.wisp) { s.parts.wisp.rotation.z = 0.08 * Math.sin(t * 1.1 + s.ph); s.parts.wisp.scale.y = (WISP_CFG[s.kind] || [0, 0, 0, 0.6])[3] * (1 + 0.08 * Math.sin(t * 1.6 + s.ph)); }
+        if (s.parts.puff) s.parts.puff.material.opacity = (0.38 + 0.1 * Math.sin(t * 1.4 + s.ph)) * a;
+        if (s.parts.wings) for (const w of s.parts.wings) w.rotation.z = w.userData.s * 0.6 * Math.sin(t * 9 + s.ph);
+        if (s.parts.head) { const dx = crow.pos.x - s.g.position.x, dz = crow.pos.z - s.g.position.z; if (dx * dx + dz * dz < 400) s.parts.head.rotation.y = clamp(Math.atan2(-dx, -dz) - s.g.rotation.y, -0.8, 0.8) * 0.6; }
+        if (play && kv > 0.6 && !sqr.on && !ko.on && avail(s) && touch(s)) {
+          if (s === deer) { if (!D2.lead) { D2.lead = true; showMsg('🦌 The Spirit Deer wants you to follow…', 2.4, true); try { sfx.chime(); } catch (_) {} } }
+          else collectSpirit(s); }
+      }
+      deerTick(dt, kv);
+      // trails: dots from Kro toward the nearest spirit still out there
+      let tgt = null; if (UVW.trailT > 0) { let bd = 1e9; for (const s of SP) if (avail(s)) { const d = Math.hypot(s.g.position.x - crow.pos.x, s.g.position.z - crow.pos.z); if (d < bd) { bd = d; tgt = s; } } }
+      for (let i = 0; i < TRAIL.length; i++) { const sp = TRAIL[i]; if (!tgt) { sp.visible = false; continue; } const dx = tgt.g.position.x - crow.pos.x, dz = tgt.g.position.z - crow.pos.z, d = Math.hypot(dx, dz) || 1, u = 5 + i * 6 + (t * 6) % 6;
+        if (u > d) { sp.visible = false; continue; } const px = crow.pos.x + dx / d * u, pz = crow.pos.z + dz / d * u; sp.position.set(px, Math.max(groundAt(px, pz) + 1.2, lerp(crow.pos.y - 1, tgt.g.position.y + 1, u / d)), pz); sp.visible = true; sp.material.opacity = 0.75 * kv * Math.min(1, (d - u) / 8); }
+    }
+    for (const P of PRINTS) if (P.t > 0) { P.t -= rdt; P.s.material.opacity = 0.8 * kv * Math.min(1, P.t / 6); if (P.t <= 0) P.s.visible = false; }
+    for (const b of BURST) if (b.t > 0) { b.t -= rdt; b.s.position.addScaledVector(b.v, rdt); b.v.multiplyScalar(0.95); b.s.material.opacity = Math.max(0, b.t / 0.9); b.s.scale.setScalar(1.4 * (0.4 + b.t)); if (b.t <= 0) b.s.visible = false; }
+    orbTick(rdt, kv, t);
+    if (play) { UVW.gT = (UVW.gT || 0) - rdt; if (UVW.gT <= 0) { UVW.gT = 1; uvGleamCheck(); } }
+    syncHud(false);
+  };
+  window.uvHeatShield = () => UVW.wolfT > 0;
+  // ---- Violet Gleam: the ultimate earned skin
+  window.uvGleamReq = () => ({ sp: foundN(), spN: SP.length, goose: (ach.geese | 0) > 0, rudy: (ach.tags | 0) > 0, lv: lvl.lv, lvMax: LEVELS.length });
+  window.uvGleamMet = () => { const R = uvGleamReq(); return R.sp >= R.spN && R.goose && R.rudy && R.lv >= R.lvMax; };
+  window.uvGleamCheck = () => { if (skins.unlocked.includes('uvgleam') || !uvGleamMet()) return false; skins.unlocked.push('uvgleam'); skins.sel = 'uvgleam'; saveSkins(); applySkin('uvgleam'); syncSkinLabel();
+    bigBanner('💜 Violet Gleam unlocked!', 'The ultimate skin · UV Sight can now stay on', '#b66bff', 'ach'); try { if ($('menuAch').style.display !== 'none') renderAch(); } catch (_) {} return true; };
+  // tutorial card (one-time, the existing move-card pattern)
+  T_BTN.uv = ['◉', 'UV', 'rgba(150,80,255,.92)'];
+  TUT_CARDS.uv = { t: 'UV Sight', art: () => tScene('<circle cx="56" cy="46" r="30" fill="#7a3cf0" opacity=".35"/>' + tCrow(40, 56, 0) + tEmoji('🦌', 82, 40, 26) + tEmoji('✨', 70, 22, 16), true) + tBtn('uv'), glow: 'btnUV',
+    p: '<b style="color:#c9a2ff">Unlock a world beyond sight.</b> Birds see <b>ultraviolet</b>. Tap <b>◉ UV</b> (or <b>U</b>) to see the town the way Kro does. <b>Hidden spirits</b> only show up in UV: fly through one or land next to it.', s: 'The ring is your UV meter (about 12 s); it refills while UV is off. Find all 12 spirits!' };
+  // veterans who finished/skipped the tutorial before UV Sight existed still get this one card once
+  TUT_MOVES.splice(1, 0, ['uv', () => FTUE.playT > (tut.st.all ? 12 : 75) || tutSeen('soar')]);
+  CTLS.uv = { el: btn, base: 13, name: 'UV Sight' };
+  UVW.dev = { simComplete() { if (!DEV) return 'add ?uvdev=1'; for (const s of SP) { sv.found[s.id] = Date.now(); s.st = 'found'; } save(); ach.geese = Math.max(1, ach.geese | 0); ach.tags = Math.max(1, ach.tags | 0); saveAch(); lvl.xp = Math.max(lvl.xp, LEVELS[LEVELS.length - 1].at); lvl.lv = LEVELS.length; lvlSave(true); lvlHud(); return uvGleamCheck(); },
+    tp(id) { if (!DEV) return 'add ?uvdev=1'; const s = SP.find(q => q.id === id); crow.pos.set(s.g.position.x + 6, s.g.position.y + 4, s.g.position.z + 6); return [s.g.position.x, s.g.position.y, s.g.position.z]; } };
+  syncHud(true);
+  window.__crowGame.uvs = UVW;
+})();
 </script>
 </body>
 </html>
