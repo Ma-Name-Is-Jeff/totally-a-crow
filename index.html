@@ -1551,8 +1551,12 @@ instanced(new THREE.BoxGeometry(1, 0.02, 1), M(0xffc83a), [{ x: 0, y: 0.05, z: -
     [G.box(0.9, 0.05, 1.1), wire, [0, 0.28, 0]]);
   for (const sx2 of [-0.38, 0.38]) for (const sz2 of [-0.55, 0.55]) cartParts.push([G.box(0.05, 0.5, 0.05), wire, [sx2, 0.3, sz2]], [G.cyl(0.1, 0.1, 0.06, 6), 0x222222, [sx2, 0.1, sz2], [0, 0, Math.PI / 2]]);
   const cartGeo = propGeo(cartParts), carts = [];
-  for (let k = 0; k < 26; k++) { const [x, z] = randomLotSpot0(); carts.push({ x, z, ry: rand(0, 6.28) }); }
-  for (const x of [-90, 90]) for (let k = 0; k < 6; k++) carts.push({ x, z: 10 + k * 1.05, ry: 0 });
+  // cleanup2: keep every cart clear of parked cars (scattered carts only checked their center, so they could sit against a car)
+  const cartClear = (x, z) => !carList.some(c => Math.abs(x - c.x) < c.wid / 2 + 1.0 && Math.abs(z - c.z) < c.len / 2 + 1.1);
+  for (let k = 0; k < 26; k++) { let [x, z] = randomLotSpot0();
+    for (let t = 0; t < 40 && !cartClear(x, z); t++) { [x, z] = randomLotSpot0(); if (t > 20) z = [3, 21, -15, -48][(t >> 1) % 4]; }
+    if (cartClear(x, z)) carts.push({ x, z, ry: rand(0, 6.28) }); }
+  for (const x of [-90, 90]) for (let k = 0; k < 6; k++) carts.push({ x, z: 19.5 + k * 1.05, ry: 0 }); // cleanup2: rows moved out of the z=8 car stalls into the open lane between the z=8 and z=34 rows
   instanced(cartGeo, propMat, carts);
 }
 
@@ -1936,6 +1940,10 @@ instanced(new THREE.BoxGeometry(1, 0.3, 1), matCurb, islandList.map(p => ({ ...p
 // (shore 0.04, rim 0.05, water 0.07, pads 0.09) so the ground-layer depth ranking is unchanged.
 const WILD = { x: 192, z: -300, rx: 34, rz: 24 }, WILD_POND = { x: 196, z: -303, rx: 12, rz: 8.5 };
 {
+  // playtest fix: the east avenue (x 162..178) runs through the west side of the wilderness; keep all scenery off roads/paths with margins
+  const ROAD_X = [[162, 178]], LOTS = [[60, 160, -295, -205], [230, 340, -300, -220]];
+  const onRoad = (x, z, m) => ROAD_X.some(([a, b]) => x > a - m && x < b + m) || LOTS.some(([a, b, c, d]) => x > a - m && x < b + m && z > c - m && z < d + m);
+  const clearRoad = (x, z, m) => { if (!onRoad(x, z, m)) return [x, z]; for (let k = 1; k < 30; k++) { const nx = x + k * 1.0; if (!onRoad(nx, z, m) && !inWP(nx, z, 1.3) && !colliderAt(nx, z)) return [nx, z]; } return null; };
   const inWP = (x, z, k = 1) => ((x - WILD_POND.x) / (WILD_POND.rx * k)) ** 2 + ((z - WILD_POND.z) / (WILD_POND.rz * k)) ** 2 < 1;
   const shore = new THREE.Mesh(new THREE.CircleGeometry(1, 28), M(0xcdbf92)); shore.rotation.x = -Math.PI / 2; shore.scale.set(WILD_POND.rx + 2.2, WILD_POND.rz + 2.2, 1); shore.position.set(WILD_POND.x, 0.04, WILD_POND.z); scene.add(shore);
   const rim = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 36), M(0x8fbf62)); rim.rotation.x = -Math.PI / 2; rim.scale.set(WILD_POND.rx + 1.4, WILD_POND.rz + 1.4, 1); rim.position.set(WILD_POND.x, 0.05, WILD_POND.z); scene.add(rim);
@@ -1946,17 +1954,17 @@ const WILD = { x: 192, z: -300, rx: 34, rz: 24 }, WILD_POND = { x: 196, z: -303,
   const spots = [[-28, -14, 'conifer', 1.5], [-24, 8, 'round', 1.3], [-30, -2, 'conifer', 1.2], [-18, -19, 'conifer', 1.7], [-8, -21, 'round', 1.2], [4, -22, 'conifer', 1.4],
     [16, -19, 'conifer', 1.6], [27, -12, 'round', 1.4], [30, 0, 'conifer', 1.3], [26, 12, 'conifer', 1.6], [17, 19, 'round', 1.3], [6, 21, 'conifer', 1.5],
     [-6, 20, 'conifer', 1.2], [-17, 17, 'round', 1.5], [-27, 16, 'conifer', 1.4], [-12, -12, 'round', 0.9], [20, 4, 'conifer', 1.0], [-20, 0, 'conifer', 1.1]];
-  for (const [dx, dz, k, s] of spots) { const x = WILD.x + dx, z = WILD.z + dz; if (inWP(x, z, 1.45) || colliderAt(x, z)) continue; tree(x, z, s, k); }
-  for (const [dx, dz, s] of [[-22, -6, 1.1], [-14, 12, 0.9], [12, -14, 1.0], [22, 8, 1.1], [2, 15, 0.8], [-8, -16, 0.9], [30, 8, 0.8]]) { const x = WILD.x + dx, z = WILD.z + dz; if (!inWP(x, z, 1.4) && !colliderAt(x, z)) bush(x, z, s); }
+  for (const [dx, dz, k, s] of spots) { let x = WILD.x + dx; const z = WILD.z + dz; if (inWP(x, z, 1.45) || colliderAt(x, z)) continue; const c = clearRoad(x, z, 4.5 + 1.5 * s); if (!c) continue; x = c[0]; tree(x, z, s, k); }
+  for (const [dx, dz, s] of [[-22, -6, 1.1], [-14, 12, 0.9], [12, -14, 1.0], [22, 8, 1.1], [2, 15, 0.8], [-8, -16, 0.9], [30, 8, 0.8]]) { let x = WILD.x + dx; const z = WILD.z + dz; if (!inWP(x, z, 1.4) && !colliderAt(x, z)) { const c = clearRoad(x, z, 2.5 + s); if (!c) continue; x = c[0]; bush(x, z, s); } }
   // rocks (shared dodecahedron), tall grass / reeds and a fallen log: one instanced mesh each
   const rocks = [[-16, 4, 1.3], [-13, 7, 0.8], [14, -6, 1.1], [17, -3, 0.7], [-4, 12, 0.9], [8, 11, 1.2], [24, -6, 0.8], [-24, 12, 1.0]];
-  const rockL = []; for (const [dx, dz, s] of rocks) { const x = WILD.x + dx, z = WILD.z + dz; if (inWP(x, z, 1.2)) continue; rockL.push({ x, y: 0.35 * s, z, sx: s, sy: 0.75 * s, sz: 0.9 * s, ry: rand(0, 6), rz: rand(-0.2, 0.2), color: [0x9a9a94, 0x86867f, 0xa9a59a][(Math.random() * 3) | 0] }); if (s > 1) addCollider(x, z, 2 * s, 2 * s, 1.1 * s, 'rock'); }
+  const rockL = []; for (const [dx, dz, s] of rocks) { let x = WILD.x + dx; const z = WILD.z + dz; if (inWP(x, z, 1.2)) continue; { const c = clearRoad(x, z, 2 + s); if (!c) continue; x = c[0]; } rockL.push({ x, y: 0.35 * s, z, sx: s, sy: 0.75 * s, sz: 0.9 * s, ry: rand(0, 6), rz: rand(-0.2, 0.2), color: [0x9a9a94, 0x86867f, 0xa9a59a][(Math.random() * 3) | 0] }); if (s > 1) addCollider(x, z, 2 * s, 2 * s, 1.1 * s, 'rock'); }
   instanced(new THREE.DodecahedronGeometry(1, 0), M(0xffffff), rockL);
   const grassL = [];
   for (let i = 0; i < 150; i++) { const a = rand(0, 6.28), r = Math.sqrt(Math.random()); const x = WILD.x + Math.cos(a) * WILD.rx * r, z = WILD.z + Math.sin(a) * WILD.rz * r;
-    if (inWP(x, z, 1.08) || colliderAt(x, z)) continue; const reed = inWP(x, z, 1.45); const h = reed ? rand(1.6, 2.4) : rand(0.9, 1.6);
+    if (inWP(x, z, 1.08) || colliderAt(x, z) || onRoad(x, z, 1.5)) continue; const reed = inWP(x, z, 1.45); const h = reed ? rand(1.6, 2.4) : rand(0.9, 1.6);
     grassL.push({ x, y: h / 2, z, sx: reed ? 0.16 : 0.28, sy: h, sz: reed ? 0.16 : 0.28, ry: rand(0, 6), rz: rand(-0.12, 0.12), color: reed ? 0x7fae4a : [0x5aa83e, 0x6bbd48, 0x4f9a3c][(Math.random() * 3) | 0] }); }
-  for (let i = 0; i < 26; i++) { const a = rand(0, 6.28); const x = WILD_POND.x + Math.cos(a) * (WILD_POND.rx + 0.6), z = WILD_POND.z + Math.sin(a) * (WILD_POND.rz + 0.6); if (colliderAt(x, z)) continue;
+  for (let i = 0; i < 26; i++) { const a = rand(0, 6.28); const x = WILD_POND.x + Math.cos(a) * (WILD_POND.rx + 0.6), z = WILD_POND.z + Math.sin(a) * (WILD_POND.rz + 0.6); if (colliderAt(x, z) || onRoad(x, z, 1.5)) continue;
     const h = rand(1.8, 2.6); grassL.push({ x, y: h / 2, z, sx: 0.14, sy: h, sz: 0.14, rz: rand(-0.1, 0.1), color: 0x86b04c });
     if (i % 5 === 0) grassL.push({ x, y: h + 0.15, z, sx: 0.22, sy: 0.55, sz: 0.22, color: 0x7a5230 }); } // cattail heads
   instanced(new THREE.ConeGeometry(1, 1, 4), M(0xffffff), grassL);
@@ -2050,7 +2058,7 @@ for (const [x, z, r] of [[-116, -66, 0], [-108, -66, 0], [116, -66, 0], [-128, 6
   // v5h: overhead wires removed (thin dark boxes read as stray black lines); poles stay
 }
 
-for (const x of [-90, 90]) { const g = box(1.4, 1.2, 9, M(0xc0392b, { transparent: true, opacity: 0.9 }), x, 0.6, 14); }
+// playtest fix: the two solid red 9 m boxes here were placeholder 'cart corrals' that stuck out of the parked-car rows; removed (the lined-up carts stay)
 
 // ---------------------------------------------------------------- crow
 const crow = {
@@ -9514,10 +9522,105 @@ var UVW = null, UVK_U = { value: 0 };
   const WISP_CFG = { // top of the wisp (local), length, radius scale, tilt (x = lean back, z), back offset
     deer: [0, 0.66, -0.02, 1.05, 1.0, 0.12], wolf: [0, 0.5, 0.0, 0.95, 1.1, 0.1], fox: [0, 0.34, 0.02, 0.7, 0.72, 0.1],
     owl: [0, 0.26, 0.0, 0.7, 1.05, 0.08], turtle: [0, 0.12, 0.0, 0.6, 1.15, 0.08], cat: [0, 0.2, 0.0, 0.62, 0.8, 0.06],
-    hare: [0, 0.22, 0.02, 0.66, 0.8, 0.08], hedgehog: [0, 0.12, 0.04, 0.6, 0.95, 0.08], swan: [0, 0.18, 0.06, 0.62, 0.95, 0.1],
+    hare: [0, 0.22, 0.02, 0.66, 0.8, 0.08], hedgehog: [0, 0.12, 0.04, 0.6, 0.95, 0.08], swan: [0, 0.12, 0.42, 0.66, 0.62, 0.75],
     koi: [0, -0.02, 0.42, 0.8, 0.62, 1.25], moth: [0, -0.06, 0.2, 0.55, 0.42, 0.95], bat: [0, -0.14, 0.04, 0.6, 0.62, 0.35] };
   const PUFF_CFG = { deer: [0.66, 1.0], wolf: [0.5, 1.1], fox: [0.34, 0.75], owl: [0.26, 1.0], turtle: [0.1, 1.1], cat: [0.2, 0.8], hare: [0.22, 0.8], hedgehog: [0.12, 0.95], swan: [0.16, 0.95] };
   const TG = new THREE.CylinderGeometry(1, 0.72, 1, 6, 1, true); // antler tine: tapered tube, shared
+  // ---- v8a majestic pass (Bran): Moon Swan + Mural Moth only. Merged geometries keep the extra draws modest.
+  const _mm4 = new THREE.Matrix4(), _mq = new THREE.Quaternion(), _me = new THREE.Euler(), _mp = new THREE.Vector3(), _ms = new THREE.Vector3();
+  function mjMerge(parts) { // parts: [geo, [x,y,z], [rx,ry,rz], [sx,sy,sz]]
+    const geos = parts.map(([g0, p, r, sc]) => { let g = g0.index ? g0.toNonIndexed() : g0.clone(); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') g.deleteAttribute(a);
+      _mm4.compose(_mp.set(...(p || [0, 0, 0])), _mq.setFromEuler(_me.set(...(r || [0, 0, 0]), 'XYZ')), _ms.set(...(sc || [1, 1, 1]))); g.applyMatrix4(_mm4); return g; });
+    const out = mergeGeometries(geos); geos.forEach(g => g.dispose()); return out; }
+  const mjSph = (p, sc, r) => [SG, p, r, sc];
+  function mjTaperTube(pts, r0, r1, seg = 36, rad = 9, ease = 1) { // one continuous tube along a smooth curve, radius tapering r0 -> r1
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+    const g = new THREE.TubeGeometry(curve, seg, 1, rad, false), P = g.attributes.position, c = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++) { const t = i / seg, r = r0 + (r1 - r0) * Math.pow(t, ease); curve.getPointAt(t, c);
+      for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
+    g.computeVertexNormals(); return g; }
+  function mjFeather(len, wid, thick = 0.22) { // plume: rounded lens, pointed tip, root at origin, tip at +z
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(wid * 0.95, len * 0.22, wid * 0.8, len * 0.72, 0, len);
+    sh.bezierCurveTo(-wid * 0.8, len * 0.72, -wid * 0.95, len * 0.22, 0, 0);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: thick * wid, bevelEnabled: true, bevelThickness: thick * wid * 0.6, bevelSize: wid * 0.12, bevelSegments: 1, curveSegments: 5 });
+    g.translate(0, 0, -thick * wid / 2); g.rotateX(Math.PI / 2); return g; } // shape y -> +z, thickness -> y
+  // swan: luminous white-silver with a faint moonlight rim glow (fresnel), one shared material
+  const swanMat = (() => { const m = new THREE.MeshToonMaterial({ color: 0xf3f8ff, emissive: 0x8fb4ff, emissiveIntensity: 0.22, transparent: true, opacity: 0.92, gradientMap: toonGrad, depthWrite: false });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float mjF = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); totalEmissiveRadiance += vec3(0.62, 0.78, 1.0) * pow(mjF, 2.4) * 0.85; }'); };
+    m.customProgramCacheKey = () => 'mj-swan-rim'; return m; })();
+  const swanShade = new THREE.MeshToonMaterial({ color: 0xb4c8f2, emissive: 0x6d8fd8, emissiveIntensity: 0.18, transparent: true, opacity: 0.92, gradientMap: toonGrad, depthWrite: false });
+  const swanBeak = new THREE.MeshToonMaterial({ color: 0xffb347, emissive: 0xff9a2e, emissiveIntensity: 0.75, transparent: true, opacity: 0.96, gradientMap: toonGrad, depthWrite: false });
+  const SWAN_NECK = mjTaperTube([[0, 0.3, -0.3], [0, 0.5, -0.53], [0, 0.76, -0.58], [0, 0.98, -0.45], [0, 1.1, -0.38], [0, 1.17, -0.47]], 0.088, 0.046, 40, 10);
+  const SWAN_BODY = (() => { // teardrop: full rounded breast, body tapering to the tail
+    const pts = [], N = 22; for (let i = 0; i <= N; i++) { const t = i / N; const r = Math.sin(Math.PI * Math.pow(t, 0.62)) * (1 - 0.25 * t); pts.push(new THREE.Vector2(Math.max(0.001, r), (0.5 - t) * 1.0)); }
+    const g = new THREE.LatheGeometry(pts, 18); g.rotateX(-Math.PI / 2); return g; })(); // +z = tail
+  const FEA = mjFeather(1, 0.3), FEA_S = mjFeather(1, 0.42);
+  const SWAN_WING = (() => { const P = []; // folded wing hugging the flank: broad layered coverts sweeping back over the body, long primaries trailing to the tail, tips lifting and flaring out
+    // shoulder / covert mass: flattened lens along the flank
+    P.push(mjSph([0.01, 0.0, 0.2], [0.05, 0.075, 0.34]));
+    // [n, y, z0, len, lift]  rows from top (short coverts) to bottom (long primaries)
+    const rows = [[4, 0.035, -0.14, 0.44, 0.2], [5, -0.005, -0.06, 0.58, 0.13], [5, -0.045, 0.02, 0.72, 0.07]];
+    rows.forEach(([n, dy, z0, len0, lift], li) => { for (let k = 0; k < n; k++) { const u = k / (n - 1); const len = len0 * (1 - 0.15 * u);
+      P.push([li === 2 ? FEA : FEA_S, [0.025 + u * 0.012, dy - 0.03 * u, z0 + u * 0.06], [-lift - 0.35 * u * u, 0.04 + 0.08 * u + li * 0.03, 0.12 + 0.1 * u + li * 0.05], [0.5, 1, len]]); } });
+    return mjMerge(P); })();
+  const SWAN_WINGLINES = (() => { const P = []; // thin shaded feather lines that separate the wing layers so the plumage reads
+    const rows = [[4, 0.035, -0.14, 0.44, 0.2], [5, -0.005, -0.06, 0.58, 0.13], [5, -0.045, 0.02, 0.72, 0.07]];
+    rows.forEach(([n, dy, z0, len0, lift], li) => { for (let k = 0; k < n; k++) { const u = k / (n - 1); const len = len0 * (1 - 0.15 * u);
+      const e = [-lift - 0.35 * u * u, 0.04 + 0.08 * u + li * 0.03, 0.12 + 0.1 * u + li * 0.05];
+      const m4 = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...e, 'XYZ')); const up = new THREE.Vector3(0, 1, 0).applyMatrix4(m4), fw = new THREE.Vector3(0, 0, 1).applyMatrix4(m4);
+      const o = new THREE.Vector3(0.035 + u * 0.015, dy - 0.035 * u, z0 + u * 0.06).addScaledVector(up, 0.02).addScaledVector(fw, len * 0.3);
+      P.push([FEA_S, o.toArray(), e, [0.07, 1, len * 0.62]]); } });
+    return mjMerge(P); })();
+  const SWAN_PLUMES = (() => { const P = []; // feather-plume layers along the back + tail plumes flowing back and down into the wisp
+    for (let row = 0; row < 2; row++) for (let i = -2; i <= 2; i++) { const u = Math.abs(i) / 2; P.push([FEA_S, [i * 0.055, 0.21 - row * 0.05 - 0.01 * u, -0.16 + row * 0.13 + u * 0.03], [-0.55 + row * 0.15, i * 0.14, 0], [0.9, 1, 0.22 - row * 0.02]]); }
+    for (let i = -2; i <= 2; i++) { const u = Math.abs(i) / 2; P.push([FEA, [i * 0.05, 0.14 - u * 0.02, 0.38], [0.22 - u * 0.06, i * 0.22, 0], [1, 1, 0.38 - u * 0.06]]); }
+    for (let i = -1; i <= 1; i++) P.push([FEA, [i * 0.04, 0.06, 0.42], [0.48, i * 0.3, 0], [0.85, 1, 0.34]]);
+    return mjMerge(P); })();
+  const SWAN_HEAD = mjMerge([mjSph([0, 0, 0], [0.078, 0.072, 0.1]), mjSph([0, -0.012, -0.07], [0.05, 0.04, 0.05])]);
+  const SWAN_BEAK = (() => { const g = new THREE.ConeGeometry(0.034, 0.15, 8); g.rotateX(-Math.PI / 2); g.scale(1, 0.55, 1); g.translate(0, -0.018, -0.15); return g; })();
+  // moth: painted mural-style wing texture (original patterns: gradient bands, eyespots, dots), shared by all wing meshes
+  const mothTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 256, 200); gr.addColorStop(0, '#fff1dc'); gr.addColorStop(0.35, '#ffc98a'); gr.addColorStop(0.7, '#f08fb4'); gr.addColorStop(1, '#9d6fe0'); x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+    // scalloped bands following the wing edge
+    for (const [r, col, w] of [[238, 'rgba(120,60,170,.55)', 12], [200, 'rgba(255,240,210,.75)', 10], [164, 'rgba(200,80,150,.5)', 9], [128, 'rgba(255,225,170,.7)', 8]]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath();
+      for (let a = 0; a <= 64; a++) { const th = a / 64 * Math.PI / 2, rr = r + Math.sin(a * 1.3) * 5; const px = Math.cos(th) * rr, py = 256 - Math.sin(th) * rr; a ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    const eye = (cx, cy, R) => { x.fillStyle = '#5a2d82'; x.beginPath(); x.arc(cx, cy, R, 0, 6.29); x.fill(); x.fillStyle = '#ffd36b'; x.beginPath(); x.arc(cx, cy, R * 0.74, 0, 6.29); x.fill();
+      x.fillStyle = '#3b7fd6'; x.beginPath(); x.arc(cx, cy, R * 0.5, 0, 6.29); x.fill(); x.fillStyle = '#1d1040'; x.beginPath(); x.arc(cx, cy, R * 0.28, 0, 6.29); x.fill();
+      x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(cx - R * 0.14, cy - R * 0.14, R * 0.1, 0, 6.29); x.fill(); };
+    eye(150, 96, 44); eye(84, 176, 27);
+    x.fillStyle = 'rgba(255,250,235,.85)'; for (const [px, py, r] of [[60, 70, 7], [92, 44, 6], [40, 120, 6], [200, 170, 8], [170, 206, 6], [120, 226, 5], [214, 120, 6]]) { x.beginPath(); x.arc(px, py, r, 0, 6.29); x.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t; })();
+  const mothWingMat = new THREE.MeshToonMaterial({ map: mothTex, emissive: 0xffffff, emissiveMap: mothTex, emissiveIntensity: 0.55, transparent: true, opacity: 0.94, gradientMap: toonGrad, depthWrite: false, side: THREE.DoubleSide });
+  const mothEdgeMat = new THREE.MeshBasicMaterial({ color: 0xfff0b8, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+  const mothBodyMat = new THREE.MeshToonMaterial({ color: 0xffe3bd, emissive: 0xffb877, emissiveIntensity: 0.35, transparent: true, opacity: 0.94, gradientMap: toonGrad, depthWrite: false });
+  const mjWhite = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
+  const mothBlush = new THREE.MeshBasicMaterial({ color: 0xff9fb8, transparent: true, opacity: 0.7, depthWrite: false });
+  const mothFluffMat = new THREE.MeshToonMaterial({ color: 0xfff4e6, emissive: 0xffd2a8, emissiveIntensity: 0.3, transparent: true, opacity: 0.9, gradientMap: toonGrad, depthWrite: false });
+  function mjWingGeo(outline, edgeW = 0.035) { // flat wing from an outline (x span, y chord); uv from bounding box; returns [fill, glowing edge ribbon]
+    const sh = new THREE.Shape(); outline.forEach(([a, b], i) => i ? sh.lineTo(a, b) : sh.moveTo(a, b)); sh.closePath();
+    const fill = new THREE.ShapeGeometry(sh, 10); const xs = outline.map(p => p[0]), ys = outline.map(p => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const uv = fill.attributes.uv, P = fill.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (P.getX(i) - x0) / (x1 - x0), (P.getY(i) - y0) / (y1 - y0));
+    // edge ribbon: outline offset inward
+    const cx = xs.reduce((a, b) => a + b) / xs.length, cy = ys.reduce((a, b) => a + b) / ys.length, pos = [], idx = [], n = outline.length;
+    for (let i = 0; i < n; i++) { const [a, b] = outline[i]; const dx = cx - a, dy = cy - b, L = Math.hypot(dx, dy) || 1; pos.push(a, b, 0.002, a + dx / L * edgeW * 2.2, b + dy / L * edgeW * 2.2, 0.002); }
+    for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const edge = new THREE.BufferGeometry(); edge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); edge.setIndex(idx); edge.computeVertexNormals();
+    for (const g of [fill, edge]) g.rotateX(-Math.PI / 2); return [fill, edge]; }
+  const MOTH_FORE = mjWingGeo([[0, 0.1], [0.18, 0.3], [0.5, 0.44], [0.82, 0.46], [1.02, 0.34], [1.08, 0.16], [0.98, -0.02], [0.72, -0.1], [0.4, -0.1], [0.12, -0.06]]);
+  const MOTH_HIND = mjWingGeo([[0, 0.02], [0.3, 0.06], [0.6, 0.02], [0.8, -0.12], [0.84, -0.34], [0.72, -0.52], [0.6, -0.66], [0.52, -0.56], [0.46, -0.64], [0.36, -0.5], [0.2, -0.36], [0.06, -0.18]]);
+  const MOTH_BODY = mjMerge([mjSph([0, 0, 0.02], [0.075, 0.07, 0.22]), mjSph([0, 0.01, -0.2], [0.085, 0.08, 0.085])]);
+  const MOTH_FLUFF = mjMerge([mjSph([0, 0.03, -0.1], [0.13, 0.1, 0.14]), mjSph([0.07, 0.0, -0.06], [0.07, 0.07, 0.09]), mjSph([-0.07, 0.0, -0.06], [0.07, 0.07, 0.09]), mjSph([0, -0.02, -0.2], [0.1, 0.085, 0.08])]);
+  const MOTH_ANT = (() => { const P = []; const barb = mjFeather(1, 0.5, 0.12); // feathery antennae: two slim swept plumes above the head, short soft barbs either side of a thin stem
+    const A = [[0.03, 0.05, -0.26], [0.06, 0.15, -0.33], [0.11, 0.25, -0.38], [0.18, 0.34, -0.41], [0.26, 0.41, -0.42], [0.34, 0.44, -0.41]];
+    const pt = u => { const f = u * (A.length - 1), i = Math.min(A.length - 2, Math.floor(f)), t = f - i; return A[i].map((v, k) => v + (A[i + 1][k] - v) * t); };
+    for (const sd of [-1, 1]) {
+      P.push([mjTaperTube(A.map(([x, y, z]) => [sd * x, y, z]), 0.013, 0.005, 14, 5)]);
+      for (let k = 1; k <= 7; k++) { const u = k / 8, [x, y, z] = pt(u);
+        const L = 0.035 + 0.05 * Math.sin(Math.PI * u);
+        P.push([barb, [sd * x, y, z], [0.2, 0, sd * -2.05], [L, 1, L]]);          // outer barbs, swept up/out
+        P.push([barb, [sd * x, y, z], [0.2, 0, sd * 1.05], [L * 0.75, 1, L * 0.75]]); } // inner barbs
+      P.push(mjSph([sd * 0.345, 0.44, -0.408], [0.014, 0.012, 0.018])); }
+    return mjMerge(P); })();
   function build(kind, col, col2) {
     const g = new THREE.Group(), m = smat(col), m2 = smat(col2 || new THREE.Color(col).lerp(new THREE.Color(0xffffff), 0.55).getHex()), parts = {};
     const S = (x, y, z, sx, sy, sz, mat = m, par = g) => { const o = new THREE.Mesh(SG, mat); o.position.set(x, y, z); o.scale.set(sx, sy, sz); par.add(o); return o; };
@@ -9564,16 +9667,43 @@ var UVW = null, UVK_U = { value: 0 };
     } else if (kind === 'koi') {
       S(0, 0, 0, 0.18, 0.16, 0.48); S(0, 0.02, -0.1, 0.12, 0.1, 0.28, m2); eyes(0.06, -0.38, 0.1, 0.03); const t = new THREE.Group(); t.position.set(0, 0, 0.45); g.add(t); parts.tail = t;
       C(0, 0, 0.16, 0.2, 0.3, Math.PI / 2, 0, 0, m2, t); C(0, 0.16, 0, 0.06, 0.2, -0.4, 0, 0, m2);
-    } else if (kind === 'swan') {
-      S(0, 0.32, 0, 0.3, 0.24, 0.46); for (let i = 0; i < 5; i++) { const u = i / 4; S(0, 0.45 + u * 0.55, -0.32 - Math.sin(u * 2.6) * 0.16, 0.07, 0.07, 0.07); } const hd = new THREE.Group(); hd.position.set(0, 1.05, -0.34); g.add(hd); parts.head = hd;
-      S(0, 0, 0, 0.12, 0.11, 0.13, m, hd); C(0, -0.02, -0.16, 0.045, 0.14, -Math.PI / 2, 0, 0, m2, hd); eyes(0.03, -0.08, 0.08, 0.025, hd); for (const s of [-1, 1]) S(s * 0.2, 0.42, 0.06, 0.1, 0.16, 0.36, m2);
+    } else if (kind === 'swan') { // v8a majestic Moon Swan: teardrop body, one continuous S-curve neck, layered wings, plumes into the wisp
+      const add = (geo, mat, par = g) => { const o = new THREE.Mesh(geo, mat); par.add(o); return o; };
+      const body = add(SWAN_BODY, swanMat); body.scale.set(0.3, 0.25, 0.86); body.position.set(0, 0.3, 0.02);
+      add(SWAN_PLUMES, swanShade);
+      const nk = new THREE.Group(); g.add(nk); parts.neck = nk; add(SWAN_NECK, swanMat, nk);
+      const hd = new THREE.Group(); hd.position.set(0, 1.19, -0.49); nk.add(hd); parts.swanHead = hd;
+      add(SWAN_HEAD, swanMat, hd); add(SWAN_BEAK, swanBeak, hd);
+      for (const sd of [-1, 1]) { const e = new THREE.Mesh(SG, eyeM); e.position.set(sd * 0.058, 0.018, -0.055); e.scale.set(0.02, 0.024, 0.024); hd.add(e);
+        const mk = new THREE.Mesh(SG, eyeM); mk.position.set(sd * 0.05, 0.0, -0.085); mk.scale.set(0.012, 0.012, 0.03); hd.add(mk); } // dark eye + the little dark line to the beak
+      parts.swanWings = []; for (const sd of [-1, 1]) { const w = new THREE.Group(); w.position.set(sd * 0.19, 0.31, -0.2); w.scale.x = sd; g.add(w); add(SWAN_WING, swanMat, w); add(SWAN_WINGLINES, swanShade, w); w.userData.s = sd; parts.swanWings.push(w); }
+      // gentle sparkle motes: one Points cloud drifting around the swan
+      const N = 14, pa = new Float32Array(N * 3), ph = []; for (let i = 0; i < N; i++) { const a = i / N * 6.283 + Math.random(); const r = 0.45 + Math.random() * 0.35; pa[i * 3] = Math.cos(a) * r; pa[i * 3 + 1] = 0.2 + Math.random() * 1.0; pa[i * 3 + 2] = Math.sin(a) * r * 1.2; ph.push(Math.random() * 6.28); }
+      const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pa, 3));
+      const pm = new THREE.PointsMaterial({ map: sparkTex, color: 0xffffff, size: 0.13, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true });
+      const motes = new THREE.Points(pg, pm); g.add(motes); parts.motes = motes; parts.motePh = ph; parts.moteBase = pa.slice();
+      parts.mjMats = [swanMat, swanShade, swanBeak]; parts.head = null;
     } else if (kind === 'cat') { // sitting loaf cat
       S(0, 0.35, 0, 0.24, 0.32, 0.24); S(0, 0.3, -0.12, 0.16, 0.22, 0.14, m2); const hd = new THREE.Group(); hd.position.set(0, 0.8, -0.04); g.add(hd); parts.head = hd;
       S(0, 0, 0, 0.21, 0.18, 0.19, m, hd); eyes(0.03, -0.17, 0.08, 0.035, hd); for (const s of [-1, 1]) { C(s * 0.12, 0.19, 0, 0.07, 0.15, 0, 0, s * -0.3, m, hd); S(s * 0.08, -0.06, -0.16, 0.05, 0.04, 0.03, m2, hd); }
       const t = new THREE.Group(); t.position.set(0.18, 0.12, 0.16); g.add(t); parts.tail = t; for (let i = 0; i < 5; i++) { const u = i / 4; S(Math.sin(u * 2.2) * 0.22, u * 0.4, 0.06, 0.06, 0.06, 0.06, i === 4 ? m2 : m, t); }
-    } else if (kind === 'moth') {
-      S(0, 0, 0, 0.09, 0.09, 0.26); S(0, 0.02, -0.26, 0.1, 0.1, 0.1, m2); eyes(0.04, -0.33, 0.06, 0.025); for (const s of [-1, 1]) C(s * 0.05, 0.14, -0.3, 0.015, 0.16, 0.3, 0, s * -0.4, m2);
-      parts.wings = []; for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(s * 0.05, 0.03, -0.05); g.add(w); S(s * 0.3, 0, -0.08, 0.3, 0.025, 0.22, m2, w); S(s * 0.24, 0, 0.18, 0.2, 0.025, 0.15, m, w); w.userData.s = s; parts.wings.push(w); }
+    } else if (kind === 'moth') { // v8a regal Mural Moth: large layered painted wings with glowing edges, feathery antennae, fluffy thorax
+      const add = (geo, mat, par = g) => { const o = new THREE.Mesh(geo, mat); par.add(o); return o; };
+      add(MOTH_BODY, mothBodyMat); add(MOTH_FLUFF, mothFluffMat); add(MOTH_ANT, mothFluffMat);
+      for (const sd of [-1, 1]) { const e = new THREE.Mesh(SG, eyeM); e.position.set(sd * 0.052, 0.028, -0.262); e.scale.set(0.03, 0.036, 0.024); g.add(e);
+        const h = new THREE.Mesh(SG, mjWhite); h.position.set(sd * 0.043, 0.041, -0.279); h.scale.setScalar(0.011); g.add(h);
+        const h2 = new THREE.Mesh(SG, mjWhite); h2.position.set(sd * 0.062, 0.016, -0.276); h2.scale.setScalar(0.005); g.add(h2); } // big friendly round eyes with two white glints
+      for (const sd of [-1, 1]) { const ch = new THREE.Mesh(SG, mothBlush); ch.position.set(sd * 0.078, 0.0, -0.25); ch.scale.set(0.022, 0.014, 0.012); g.add(ch); }
+      parts.wings = [];
+      for (const sd of [-1, 1]) { const w = new THREE.Group(); w.position.set(sd * 0.05, 0.05, -0.04); g.add(w); w.userData.s = sd; parts.wings.push(w);
+        const fw = new THREE.Group(); fw.scale.x = sd; fw.rotation.y = sd * -0.08; w.add(fw); add(MOTH_FORE[0], mothWingMat, fw); add(MOTH_FORE[1], mothEdgeMat, fw);
+        const hw = new THREE.Group(); hw.scale.x = sd; hw.position.set(sd * -0.0, -0.012, 0.06); w.add(hw); add(MOTH_HIND[0], mothWingMat, hw); add(MOTH_HIND[1], mothEdgeMat, hw); }
+      // shimmering dust that drifts off the wing tips and trails behind: one Points cloud
+      const DN = 44, da = new Float32Array(DN * 3), dph = [], dseed = []; for (let i = 0; i < DN; i++) { dph.push(Math.random()); dseed.push([Math.random(), Math.random(), Math.random(), Math.random() < 0.5 ? -1 : 1]); }
+      const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(da, 3));
+      const dust = new THREE.Points(dg, new THREE.PointsMaterial({ map: sparkTex, color: 0xfff0c8, size: 0.17, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+      dust.frustumCulled = false; g.add(dust); parts.dust = dust; parts.dustPh = dph; parts.dustSeed = dseed;
+      parts.mjMats = [mothWingMat, mothBodyMat, mothFluffMat];
     } else if (kind === 'hare') {
       S(0, 0.35, 0.02, 0.24, 0.24, 0.3); S(0, 0.6, -0.22, 0.16, 0.15, 0.16); eyes(0.64, -0.36, 0.08, 0.03); S(0, 0.56, -0.37, 0.05, 0.04, 0.04, m2); for (const s of [-1, 1]) { S(s * 0.07, 0.95, -0.18, 0.05, 0.24, 0.035, m); S(s * 0.07, 0.95, -0.2, 0.025, 0.18, 0.01, m2); S(s * 0.18, 0.3, -0.1, 0.07, 0.05, 0.1, m2); }
       S(0, 0.42, 0.33, 0.09, 0.09, 0.09, m2); parts.head = null;
@@ -9590,9 +9720,9 @@ var UVW = null, UVK_U = { value: 0 };
       wg.position.set(W[0], W[1], W[2]); wg.scale.set(W[4], W[3], W[4]); wg.rotation.x = W[5]; g.add(wg); parts.wisp = wg; parts.wispMat = wm;
       const pc = PUFF_CFG[kind]; if (pc) { const pf = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: col, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));
         pf.scale.set(pc[1] * 1.5, pc[1] * 0.9, 1); pf.position.set(0, pc[0] - 0.08, 0); g.add(pf); parts.puff = pf; } }
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: col, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(3); sp.position.y = 0.6; g.add(sp);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: col, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); sp.scale.setScalar(kind === 'swan' ? 2.3 : 3); sp.position.y = 0.6; g.add(sp); if (kind === 'swan') { sp.position.set(0, 0.55, 0.05); parts.swanGlow = sp; }
     const star = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); star.scale.setScalar(0.55); g.add(star); // the floating "wisp" every spirit carries: our signature
-    g.traverse(o => { o.userData.noBatch = true; o.renderOrder = 3; }); if (parts.wisp) parts.wisp.traverse(o => { o.renderOrder = 2; }); return { g, mats: parts.antlerMat ? [m, m2, parts.antlerMat] : [m, m2], glow: sp, star, parts };
+    g.traverse(o => { o.userData.noBatch = true; o.renderOrder = 3; }); if (parts.wisp) parts.wisp.traverse(o => { o.renderOrder = 2; }); return { g, mats: (parts.antlerMat ? [m, m2, parts.antlerMat] : [m, m2]).concat(parts.mjMats || []), glow: sp, star, parts };
   }
   const near = (x, z) => { for (let r = 0; r < 40; r += 2) for (let a = 0; a < 6.28; a += 0.6) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (!colliderAt(px, pz) && !inPond(px, pz) && Math.abs(px) < WORLD - 8 && Math.abs(pz) < WORLD - 8) return [px, pz]; } return [x, z]; };
   // id, name, kind, colours, scale, where, reward + line. 'cond' = needs a boss beaten (cheap hooks into existing saves)
@@ -9600,10 +9730,10 @@ var UVW = null, UVK_U = { value: 0 };
     { id: 'deer', name: 'Spirit Deer', kind: 'deer', c: 0x8ff7d8, c2: 0xe8fff6, s: 2.2, at: () => near(-250, -160), how: 'leads you to a hidden stash' },
     { id: 'wolf', name: 'Spirit Wolf', kind: 'wolf', c: 0x7cb8ff, c2: 0xd6ecff, s: 2.3, at: () => [BRIDGE.x, BRIDGE.z], y: () => BRIDGE.y + 0.15, how: '15 s of Heat immunity' },
     { id: 'owl', name: 'Night Owl', kind: 'owl', c: 0xc9a2ff, c2: 0xf2e6ff, s: 1.8, at: () => [TOWER.x + 3.2, TOWER.z + 1.5], y: () => TOWER.top + 0.1, how: 'reveals UV trails to other spirits' },
-    { id: 'fox', name: 'Alley Fox', kind: 'fox', c: 0xffb27a, c2: 0xfff0e2, s: 2.2, at: () => near(NEST.x + 30, NEST.z + 20), how: '+30 coins' },
+    { id: 'fox', name: 'Alley Fox', kind: 'fox', c: 0xffb27a, c2: 0xfff0e2, s: 2.2, at: () => near(NEST.x + 30, NEST.z + 27), how: '+30 coins' },
     { id: 'turtle', name: 'Pond Turtle', kind: 'turtle', c: 0x7dffb6, c2: 0xd8ffe8, s: 2.2, at: () => near(WILD_POND.x - WILD_POND.rx - 3, WILD_POND.z + 2), how: 'heals a heart' },
     { id: 'koi', name: 'Glow Koi', kind: 'koi', c: 0xff9fca, c2: 0xffe2f0, s: 2.4, at: () => [POND.x + 8, POND.z - 4], y: () => 0.35, swim: 9, how: 'refills UV + 20 coins' },
-    { id: 'cat', name: 'Porch Cat', kind: 'cat', c: 0xfff09a, c2: 0xfffbe0, s: 2.2, at: () => near(GMA.x - 6, GMA.z - 6), how: '+25 coins' },
+    { id: 'cat', name: 'Porch Cat', kind: 'cat', c: 0xfff09a, c2: 0xfffbe0, s: 2.2, at: () => near(GMA.x - 13, GMA.z - 6), how: '+25 coins' },
     { id: 'hare', name: 'Oak Hare', kind: 'hare', c: 0xc2ffa6, c2: 0xf0ffe6, s: 2.2, at: () => near(OAK.x + 7, OAK.z + 6), how: '+1,000 XP' },
     { id: 'bat', name: 'Dusk Bat', kind: 'bat', c: 0xff8af2, c2: 0xffd6fb, s: 2.4, at: () => [HAWK_TERR.x + 10, HAWK_TERR.z - 10], y: (x, z) => groundAt(x, z) + 11, float: 1, how: '+30 coins' },
     { id: 'hedgehog', name: 'Hedge Spirit', kind: 'hedgehog', c: 0xffc46e, c2: 0xfff0d6, s: 2.2, at: () => near(FOUNT.x + 8, FOUNT.z - 8), how: '+20 coins, +600 XP' },
@@ -9665,13 +9795,14 @@ var UVW = null, UVK_U = { value: 0 };
     if (d > 2.5) { const go = kd < 26 && kv > 0.5; const sp = go ? 8 : 0; if (go) { g.position.x += dx / d * sp * dt; g.position.z += dz / d * sp * dt; g.rotation.y = Math.atan2(-dx, -dz); D2.drop -= sp * dt; }
       else if (kd > 0.1) g.rotation.y = Math.atan2(-(crow.pos.x - g.position.x), -(crow.pos.z - g.position.z));
       g.position.y = groundAt(g.position.x, g.position.z) + HOVER.deer + 0.12 * Math.sin(performance.now() / 420);
+      deer.dustAcc += dt; while (deer.dustAcc > 0.06) { deer.dustAcc -= 0.06; deer.vx = dx / d * sp; deer.vz = dz / d * sp; dustEmit(deer, 2); }
       if (D2.drop <= 0) { D2.drop = 2.4; const P = PRINTS[printI++ % PRINTS.length]; P.t = 28; P.s.position.set(g.position.x, g.position.y + 0.25, g.position.z + 0.6); P.s.visible = true; } }
     else if (!D2.at) { D2.at = true; showMsg('🦌 The deer stopped by the old oak… land by the glowing stash!', 2.6, true); }
     const sd = Math.hypot(crow.pos.x - stashP.x, crow.pos.z - stashP.z), sy = crow.pos.y - stashP.y;
     if (D2.at && kv > 0.5 && sd < 5.5 && sy < 6) { collectSpirit(deer); stash.visible = false; }
   }
   function touch(s) { const P = s.g.position, dx = crow.pos.x - P.x, dz = crow.pos.z - P.z, dh = Math.hypot(dx, dz), dy = crow.pos.y - P.y;
-    const fly = dh < 2.6 * s.s / 2.2 + 2 && dy > -1.5 && dy < 3.5 + s.s, land = (crow.legT || 0) > 0.5 && dh < 7 && Math.abs(dy) < 3.5; return fly || land; }
+    const fly = dh < 2.6 * s.s / 2.2 + 3.2 && dy > -3 && dy < 5 + s.s, land = (crow.legT || 0) > 0.5 && dh < 8 && Math.abs(dy) < 4.5; return fly || land; } // playtest fix: wider catch window (fleeing spirits, mobile)
   // ---- orbiting spirits (Violet Gleam + UV): small copies of the found ones circle Kro
   const ORB = new THREE.Group(); ORB.userData.noUV = true; scene.add(ORB); const orbs = {}; UVW.ORB = ORB;
   function orbTick(dt, kv, t) { const show = skinCur === 'uvgleam' && kv > 0.02 && started && !sqr.on; ORB.visible = show; if (!show) return;
@@ -9702,6 +9833,109 @@ var UVW = null, UVK_U = { value: 0 };
   UVW.setOn = setOn; UVW.toggle = () => setOn(!(UVW.tgt > 0));
   holdBtn(btn, () => { UVW.toggle(); });
   window.addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'u' || e.repeat || menuOpen || customizing || tut.open) return; UVW.toggle(); });
+  // ---- playtest: pixie-dust trail behind fleeing spirits (and the leading deer): one shared Points pool
+  const DUST_N = 260, dustPos = new Float32Array(DUST_N * 3), dustCol = new Float32Array(DUST_N * 3), dustA = new Float32Array(DUST_N), dustSz = new Float32Array(DUST_N);
+  const dustLife = new Float32Array(DUST_N), dustMax = new Float32Array(DUST_N), dustVel = new Float32Array(DUST_N * 3), dustBase = new Float32Array(DUST_N * 3), dustPh = new Float32Array(DUST_N);
+  let dustI = 0;
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3)); dustGeo.setAttribute('aCol', new THREE.BufferAttribute(dustCol, 3));
+  dustGeo.setAttribute('aA', new THREE.BufferAttribute(dustA, 1)); dustGeo.setAttribute('aS', new THREE.BufferAttribute(dustSz, 1));
+  const dustMat = new THREE.ShaderMaterial({ uniforms: { uMap: { value: softTex }, uScale: { value: 400 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aCol; attribute float aA, aS; uniform float uScale; varying vec3 vC; varying float vA; void main(){ vC = aCol; vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aS * uScale / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D uMap; varying vec3 vC; varying float vA; void main(){ float m = texture2D(uMap, gl_PointCoord).a; float core = smoothstep(0.55, 1.0, m); float a = min(1.0, m * 1.6 + core * 0.4) * vA; gl_FragColor = vec4(vC * (1.0 + core * 0.8) + vec3(core * 0.35), a); }` });
+  const dustPts = new THREE.Points(dustGeo, dustMat); dustPts.frustumCulled = false; dustPts.renderOrder = 4; dustPts.userData.noBatch = true; dustPts.userData.noUV = true; SPG.add(dustPts);
+  const _dc = new THREE.Color(), _dg = new THREE.Color(0xfff1c0);
+  function dustEmit(s, n) { for (let k = 0; k < n; k++) { const i = dustI++ % DUST_N; const P = s.g.position;
+      dustPos[i * 3] = P.x + rand(-0.5, 0.5) - s.vx * 0.05; dustPos[i * 3 + 1] = P.y + rand(0.3, 1.6); dustPos[i * 3 + 2] = P.z + rand(-0.5, 0.5) - s.vz * 0.05;
+      dustVel[i * 3] = rand(-0.8, 0.8) - s.vx * 0.08; dustVel[i * 3 + 1] = rand(0.2, 1.0); dustVel[i * 3 + 2] = rand(-0.8, 0.8) - s.vz * 0.08;
+      const gold = Math.random() < 0.35; _dc.set(s.c).lerp(_dg, gold ? 0.75 : 0.15); dustCol[i * 3] = _dc.r; dustCol[i * 3 + 1] = _dc.g; dustCol[i * 3 + 2] = _dc.b;
+      dustMax[i] = dustLife[i] = rand(1.2, 1.5); dustSz[i] = (Math.random() < 0.3 ? rand(1.3, 1.8) : rand(0.8, 1.2)); dustPh[i] = rand(0, 6.28); } }
+  function dustTick(dt, kv, t) {
+    for (let i = 0; i < DUST_N; i++) { if (dustLife[i] <= 0) { dustA[i] = 0; continue; } dustLife[i] -= dt; const u = Math.max(0, dustLife[i] / dustMax[i]);
+      dustPos[i * 3] += dustVel[i * 3] * dt; dustPos[i * 3 + 1] += dustVel[i * 3 + 1] * dt; dustPos[i * 3 + 2] += dustVel[i * 3 + 2] * dt; dustVel[i * 3 + 1] -= 0.4 * dt;
+      const tw = 0.7 + 0.3 * Math.sin(t * 14 + dustPh[i]); dustA[i] = kv * Math.min(1, u * 1.8) * tw; }
+    dustGeo.attributes.position.needsUpdate = dustGeo.attributes.aA.needsUpdate = dustGeo.attributes.aCol.needsUpdate = dustGeo.attributes.aS.needsUpdate = true;
+    dustMat.uniforms.uScale.value = innerHeight * 0.5; }
+  for (const s of SP) s.dustAcc = 0;
+  // ---- playtest fix: spirits flee from Kro (tiers set by Bran)
+  // swan = goose boss chase speed (GZ.soar 28.6); moth = Rudy's paint-cloud bursts (TAG.cloudSp 24, ~1.15 s bursts, ~2.3 s cadence) with agile side-darts;
+  // deer/wolf/fox/owl = fast, a real chase; koi/turtle/cat/hare/bat/hedgehog = skittish short darts then hover.
+  const FLEE = {
+    swan: { spd: GZ.soar, burst: 99, pause: 0, trig: 24, acc: 34, arc: true },
+    moth: { spd: TAG.cloudSp, burst: 1.15, pause: 1.15, trig: 24, leash: 55, acc: 70, agile: true },
+    deer: { spd: 20, burst: 2.4, pause: 0.7, trig: 20, acc: 45, weave: true }, wolf: { spd: 20, burst: 2.4, pause: 0.7, trig: 20, acc: 45, weave: true },
+    fox: { spd: 19, burst: 2.0, pause: 0.7, trig: 19, acc: 45, weave: true }, owl: { spd: 19, burst: 2.2, pause: 0.8, trig: 19, acc: 45, weave: true },
+    koi: { spd: 14, burst: 0.7, pause: 1.3, trig: 13, leash: 0, acc: 40, pond: POND, skit: true }, turtle: { spd: 12, burst: 0.7, pause: 1.4, trig: 12, leash: 0, acc: 36, pond: WILD_POND, shore: 5, skit: true },
+    cat: { spd: 15, burst: 0.6, pause: 1.2, trig: 13, skit: true, acc: 45 }, hare: { spd: 16, burst: 0.55, pause: 1.1, trig: 14, skit: true, acc: 50 },
+    bat: { spd: 16, burst: 0.6, pause: 1.1, trig: 14, skit: true, acc: 50 }, hedgehog: { spd: 13, burst: 0.6, pause: 1.3, trig: 12, skit: true, acc: 40 },
+  };
+  for (const s of SP) { s.F = FLEE[s.id]; s.hx = s.x; s.hz = s.z; s.fSt = 'calm'; s.fT = 0; s.vx = 0; s.vz = 0; s.dx = 0; s.dz = -1; s.trail = 0; s.side = Math.random() < 0.5 ? 1 : -1; s.moved = false; }
+  const inPondK = (P, x, z, k) => ((x - P.x) / (P.rx * k)) ** 2 + ((z - P.z) / (P.rz * k)) ** 2 < 1;
+  const MAPB = WORLD - 12; // outer playable bounds for spirits
+  function fleeBlocked(s, x, z) { return Math.abs(x) > MAPB || Math.abs(z) > MAPB; } // spirit world: only the outer map edge blocks; buildings/terrain/ponds are free
+  function fleePuff(s) { const P = PRINTS[printI++ % PRINTS.length]; P.t = 2.2; P.s.material.color.set(s.c); P.s.position.set(s.g.position.x, s.g.position.y + 0.4, s.g.position.z); P.s.visible = true; }
+  function fleeTick(s, dt, t) {
+    const F = s.F, g = s.g; if (!F || dt <= 0) return;
+    if (s === deer && D2.lead) return; // caught: the existing lead-to-stash takes over
+    const P = g.position;
+    const cx = crow.pos.x - P.x, cz = crow.pos.z - P.z, cd = Math.hypot(cx, cz), ch = Math.abs(crow.pos.y - P.y);
+    const threat = cd < F.trig && ch < 16 && crow.pos.y < 40;
+    // Kro's velocity (for predictive evasion)
+    if (s.kx === undefined) { s.kx = crow.pos.x; s.kz = crow.pos.z; s.kvx = 0; s.kvz = 0; }
+    s.kvx = lerp(s.kvx, (crow.pos.x - s.kx) / dt, 0.3); s.kvz = lerp(s.kvz, (crow.pos.z - s.kz) / dt, 0.3); s.kx = crow.pos.x; s.kz = crow.pos.z;
+    const closing = cd > 0.01 ? (s.kvx * cx + s.kvz * cz) / cd * -1 : 0; // >0 when Kro closes in on the spirit
+    s.jukeCd = (s.jukeCd || 0) - dt; s.jukeT = (s.jukeT || 0) - dt; s.glanceT = (s.glanceT || 0) - dt;
+    // burst / pause rhythm
+    if (threat) { s.fT -= dt;
+      if (s.fSt !== 'burst' && s.fSt !== 'pause') { s.fSt = 'burst'; s.fT = F.burst * rand(0.85, 1.1); s.dart = rand(-0.9, 0.9); }
+      else if (s.fT <= 0) { if (s.fSt === 'burst') { s.fSt = 'pause'; s.fT = F.pause * rand(0.8, 1.2); } else { s.fSt = 'burst'; s.fT = F.burst * rand(0.85, 1.15); s.side = -s.side; s.dart = rand(-0.9, 0.9); } }
+      // skittish: if Kro presses in during a pause/glance, bolt again early
+      if (F.skit && s.fSt === 'pause' && cd < F.trig * 0.55) { s.fSt = 'burst'; s.fT = F.burst; s.dart = rand(-1.1, 1.1); }
+    } else if (s.fSt !== 'calm') s.fSt = 'calm';
+    let wx = 0, wz = 0, want = 0;
+    const hx = s.hx - P.x, hz = s.hz - P.z, hd = Math.hypot(hx, hz);
+    if (s.fSt === 'burst' || (s.jukeT > 0 && threat)) {
+      let ax = cd > 0.01 ? -cx / cd : s.dx, az = cd > 0.01 ? -cz / cd : s.dz; // away from Kro
+      const px = -az, pz = ax; // left perpendicular
+      let side = 0;
+      if (F.arc) side = 0.55 * Math.sin(t * 0.55 + s.ph);                                   // swan: wide graceful arcs
+      else if (F.agile) side = s.side * (0.9 + 0.25 * Math.sin(t * 5 + s.ph));              // moth: sharp zigzags / feints
+      else if (F.weave) side = 0.6 * Math.sin(t * 1.6 + s.ph) + 0.25 * Math.sin(t * 3.7 + s.ph * 2); // fast tier: weave, change angles
+      else if (F.skit) side = (s.dart || 0);                                                // skittish: dart to an offset angle
+      // predictive evasion: if Kro is closing fast or diving, break sideways relative to Kro's heading
+      const ksp = Math.hypot(s.kvx, s.kvz);
+      if ((closing > 16 || crow.vy < -8) && ksp > 4) { const cross = s.kvx * az - s.kvz * ax; side += (cross >= 0 ? 1 : -1) * 0.8; }
+      // jukes: close intercept -> occasional sharp cutback + altitude shift, on cooldown
+      if (threat && cd < 9 && s.jukeCd <= 0 && s.jukeT <= 0) { s.jukeCd = F.skit ? 3.2 : 2.4; s.jukeT = F.agile ? 0.45 : 0.6; s.jukeSide = Math.random() < 0.5 ? 1 : -1; s.altT = 1.1; s.altDir = Math.random() < 0.5 ? 1 : -1; }
+      if (s.jukeT > 0) { side += s.jukeSide * 1.6; want = F.spd * 1.08; }
+      ax += px * side; az += pz * side;
+      // edge awareness: near the outer boundary, curve back toward the map interior
+      const M = MAPB - 45; let ex = 0, ez = 0;
+      if (P.x > M) ex -= (P.x - M) / 45; if (P.x < -M) ex += (-M - P.x) / 45; if (P.z > M) ez -= (P.z - M) / 45; if (P.z < -M) ez += (-M - P.z) / 45;
+      if (ex || ez) { ax += ex * 2.2; az += ez * 2.2; }
+      const L0 = Math.hypot(ax, az) || 1; ax /= L0; az /= L0;
+      const k = damp(F.agile ? 8 : F.arc ? 2.6 : 4.5, dt);
+      const sx = lerp(s.dx, ax, k), sz = lerp(s.dz, az, k), sl = Math.hypot(sx, sz) || 1; s.dx = sx / sl; s.dz = sz / sl;
+      wx = s.dx; wz = s.dz; if (!want) want = F.spd;
+      s.trail -= dt * F.spd; if (s.trail <= 0) { s.trail = 3.2; fleePuff(s); }
+      s.dustAcc += dt; while (s.dustAcc > 0.03) { s.dustAcc -= 0.03; dustEmit(s, 3); }
+    } else if (s.fSt === 'pause' && F.skit && cd > 0.01) { // glance back at Kro while hovering
+      g.rotation.y = angLerp(g.rotation.y, Math.atan2(-cx, -cz), damp(3, dt));
+    } else if (!threat && hd > 1.5) { wx = hx / hd; wz = hz / hd; want = Math.min(5, hd); } // drift back home when Kro is away
+    const tvx = wx * want, tvz = wz * want, acc = F.acc * dt, evx = tvx - s.vx, evz = tvz - s.vz, eL = Math.hypot(evx, evz);
+    if (eL > acc) { s.vx += evx / eL * acc; s.vz += evz / eL * acc; } else { s.vx = tvx; s.vz = tvz; }
+    const sp = Math.hypot(s.vx, s.vz);
+    // altitude play: climb/dip offset during a juke, eased back to normal
+    s.altT = (s.altT || 0) - dt; const altWant = s.altT > 0 ? s.altDir * (F.arc ? 3.5 : 2.2) * Math.sin(Math.PI * clamp(s.altT / 1.1, 0, 1)) : 0;
+    s.alt = lerp(s.alt || 0, altWant, damp(4, dt));
+    if (sp < 0.05 && !s.moved) { if (Math.abs(s.alt) > 0.01) P.y += 0; return; }
+    let nx = P.x + s.vx * dt, nz = P.z + s.vz * dt;
+    nx = clamp(nx, -MAPB, MAPB); nz = clamp(nz, -MAPB, MAPB); // never leave the map
+    P.x = nx; P.z = nz; s.moved = true;
+    if (sp > 1.2 && !(s.fSt === 'pause' && F.skit)) g.rotation.y = angLerp(g.rotation.y, Math.atan2(-s.vx, -s.vz), damp(5, dt));
+    if (!s.float && !F.pond && s.kind !== 'owl') { const gy = groundAt(nx, nz); s.y = lerp(s.y, gy, damp(3, dt)); }
+    s.beam.position.x = nx; s.beam.position.z = nz;
+  }
   // ---- per-frame (called from renderInk after the sun/day update so tracked colours re-base correctly)
   window.uvFrame = function () {
     WISP_T.value = performance.now() / 1000;
@@ -9732,12 +9966,19 @@ var UVW = null, UVK_U = { value: 0 };
         s.beam.material.opacity = 0.16 * kv * (0.7 + 0.3 * Math.sin(t * 2 + s.ph)) * clamp((dc - 14) / 30, 0, 1); // beams guide from afar, fade out up close
         if (!s.g.visible || s.st === 'found') continue;
         const bob = Math.sin(t * 2 + s.ph); s.star.position.set(0, (s.kind === 'koi' ? 0.5 : 1.6) + 0.12 * bob, 0);
-        if (s.swim) { const a2 = t * 0.35 + s.ph; s.g.position.x = s.x + Math.cos(a2) * s.swim; s.g.position.z = s.z + Math.sin(a2) * s.swim * 0.7; s.g.rotation.y = -a2 + Math.PI; s.g.position.y = s.y + 0.05 * bob; }
+        fleeTick(s, dt, t); // playtest fix: flee behaviour (moves x/z; idle swim/bob below still applies)
+        if (s.swim && !(s.moved && (s.fSt !== 'calm' || Math.hypot(s.vx, s.vz) > 0.3))) { const a2 = t * 0.35 + s.ph; s.g.position.x = s.x + Math.cos(a2) * s.swim; s.g.position.z = s.z + Math.sin(a2) * s.swim * 0.7; s.g.rotation.y = -a2 + Math.PI; s.g.position.y = s.y + 0.05 * bob; }
         else if (!(s === deer && D2.lead)) s.g.position.y = s.y + (HOVER[s.id] || 0) + (s.float ? 0.4 : 0.12) * bob; // v7z: every spirit floats
+        if (s.alt) s.g.position.y += s.alt; // playtest: juke altitude shift
         if (s.parts.tail) s.parts.tail.rotation.y = 0.4 * Math.sin(t * 3 + s.ph);
         if (s.parts.wisp) { s.parts.wisp.rotation.z = 0.08 * Math.sin(t * 1.1 + s.ph); s.parts.wisp.scale.y = (WISP_CFG[s.kind] || [0, 0, 0, 0.6])[3] * (1 + 0.08 * Math.sin(t * 1.6 + s.ph)); }
         if (s.parts.puff) s.parts.puff.material.opacity = (0.38 + 0.1 * Math.sin(t * 1.4 + s.ph)) * a;
-        if (s.parts.wings) for (const w of s.parts.wings) w.rotation.z = w.userData.s * 0.6 * Math.sin(t * 9 + s.ph);
+        if (s.parts.dust) { const P = s.parts.dust.geometry.attributes.position; for (let i = 0; i < s.parts.dustPh.length; i++) { const u = (t * 0.22 + s.parts.dustPh[i]) % 1, q = s.parts.dustSeed[i];
+            const span = 0.55 + 0.5 * q[0]; P.setXYZ(i, q[3] * span + Math.sin(t * 1.3 + i) * 0.05 * u, 0.04 + 0.12 * Math.sin(u * 6.28 + i) - u * 0.55 + q[1] * 0.1, 0.05 + u * (0.9 + 0.5 * q[2])); } P.needsUpdate = true; s.parts.dust.material.opacity = 0.85 * a; }
+        if (s.parts.wings) for (const w of s.parts.wings) w.rotation.z = s.kind === 'moth' ? w.userData.s * (0.04 + 0.26 * Math.sin(t * 1.9 + s.ph)) : w.userData.s * 0.6 * Math.sin(t * 9 + s.ph); // moth: slow majestic beats
+        if (s.parts.neck) { s.parts.neck.rotation.z = 0.05 * Math.sin(t * 0.8 + s.ph); s.parts.neck.rotation.x = 0.06 * Math.sin(t * 0.6 + s.ph); if (s.parts.swanHead) s.parts.swanHead.rotation.x = 0.08 * Math.sin(t * 0.6 + s.ph + 1); }
+        if (s.parts.swanWings) for (const w of s.parts.swanWings) { const br = Math.sin(t * 0.9 + s.ph); w.rotation.z = w.userData.s * (0.1 + 0.07 * br); w.rotation.x = 0.04 * br; }
+        if (s.parts.motes) { const P = s.parts.motes.geometry.attributes.position, B = s.parts.moteBase; for (let i = 0; i < s.parts.motePh.length; i++) { const p = s.parts.motePh[i]; P.setXYZ(i, B[i * 3] + 0.06 * Math.sin(t * 0.7 + p), B[i * 3 + 1] + 0.08 * Math.sin(t * 0.5 + p * 2) + ((t * 0.08 + p) % 0.3), B[i * 3 + 2] + 0.06 * Math.cos(t * 0.6 + p)); } P.needsUpdate = true; s.parts.motes.material.opacity = 0.85 * a; }
         if (s.parts.head) { const dx = crow.pos.x - s.g.position.x, dz = crow.pos.z - s.g.position.z; if (dx * dx + dz * dz < 400) s.parts.head.rotation.y = clamp(Math.atan2(-dx, -dz) - s.g.rotation.y, -0.8, 0.8) * 0.6; }
         if (play && kv > 0.6 && !sqr.on && !ko.on && avail(s) && touch(s)) {
           if (s === deer) { if (!D2.lead) { D2.lead = true; showMsg('🦌 The Spirit Deer wants you to follow…', 2.4, true); try { sfx.chime(); } catch (_) {} } }
@@ -9751,6 +9992,7 @@ var UVW = null, UVK_U = { value: 0 };
     }
     for (const P of PRINTS) if (P.t > 0) { P.t -= rdt; P.s.material.opacity = 0.8 * kv * Math.min(1, P.t / 6); if (P.t <= 0) P.s.visible = false; }
     for (const b of BURST) if (b.t > 0) { b.t -= rdt; b.s.position.addScaledVector(b.v, rdt); b.v.multiplyScalar(0.95); b.s.material.opacity = Math.max(0, b.t / 0.9); b.s.scale.setScalar(1.4 * (0.4 + b.t)); if (b.t <= 0) b.s.visible = false; }
+    dustTick(rdt, SPG.visible ? kv : 0, t);
     orbTick(rdt, kv, t);
     if (play) { UVW.gT = (UVW.gT || 0) - rdt; if (UVW.gT <= 0) { UVW.gT = 1; uvGleamCheck(); } }
     syncHud(false);
